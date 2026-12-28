@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Torre de control</title>
+</head>
+<body style="background:#0b1220; color:white; font-family:sans-serif; text-align:center">
+  <h1>Torre de control ✈️</h1>
+  <canvas id="juego" width="600" height="400" style="background:#16233d; border:2px solid #3b5b92"></canvas>
+
+  <script>
+    const lienzo = document.getElementById("juego");
+    const pincel = lienzo.getContext("2d");
+
+    let x = 280;
+    let y = 180;
+    const tam = 40;
+    const velocidad = 5;
+
+    let estrella = { x: 100, y: 100, r: 12 };
+    let puntos = 0;
+    let vidas = 3;
+    let terminado = false;
+    let proteccion = 0; // frames de "escudo" después de un golpe
+
+    // Las tormentas: una lista, cada una con posición, tamaño y velocidad
+    const tormentas = [
+      { x: 100, y: 60, r: 22, vx: 2, vy: 1.5 },
+      { x: 480, y: 320, r: 22, vx: -2, vy: -1.5 }
+    ];
+
+    const teclas = {};
+    document.addEventListener("keydown", (e) => {
+      teclas[e.key] = true;
+      if (e.key === "Enter" && terminado) reiniciar();
+    });
+    document.addEventListener("keyup", (e) => { teclas[e.key] = false; });
+
+    function reiniciar() {
+      x = 280; y = 180;
+      puntos = 0; vidas = 3;
+      terminado = false;
+      proteccion = 0;
+    }
+
+    function actualizar() {
+      if (terminado) return;
+
+      if (teclas["ArrowLeft"]) x -= velocidad;
+      if (teclas["ArrowRight"]) x += velocidad;
+      if (teclas["ArrowUp"]) y -= velocidad;
+      if (teclas["ArrowDown"]) y += velocidad;
+
+      if (x < 0) x = 0;
+      if (x > lienzo.width - tam) x = lienzo.width - tam;
+      if (y < 0) y = 0;
+      if (y > lienzo.height - tam) y = lienzo.height - tam;
+
+      // Estrella
+      const d = Math.hypot(x + tam / 2 - estrella.x, y + tam / 2 - estrella.y);
+      if (d < tam / 2 + estrella.r) {
+        puntos = puntos + 1;
+        estrella.x = 20 + Math.random() * (lienzo.width - 40);
+        estrella.y = 20 + Math.random() * (lienzo.height - 40);
+      }
+
+      if (proteccion > 0) proteccion = proteccion - 1;
+
+      // Tormentas: se mueven, rebotan en los bordes y pueden golpearte
+      for (const t of tormentas) {
+        t.x += t.vx;
+        t.y += t.vy;
+        if (t.x < t.r || t.x > lienzo.width - t.r) t.vx = -t.vx;
+        if (t.y < t.r || t.y > lienzo.height - t.r) t.vy = -t.vy;
+
+        const choque = Math.hypot(x + tam / 2 - t.x, y + tam / 2 - t.y);
+        if (choque < tam / 2 + t.r - 6 && proteccion === 0) {
+          vidas = vidas - 1;
+          proteccion = 90; // unos 1,5 segundos de escudo
+          if (vidas <= 0) terminado = true;
+        }
+      }
+    }
+
+    function dibujar() {
+      pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+
+      // Estrella
+      pincel.fillStyle = "gold";
+      pincel.beginPath();
+      pincel.arc(estrella.x, estrella.y, estrella.r, 0, Math.PI * 2);
+      pincel.fill();
+
+      // Tormentas (nubes grises)
+      for (const t of tormentas) {
+        pincel.fillStyle = "#6b7280";
+        pincel.beginPath();
+        pincel.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+        pincel.fill();
+      }
+
+      // Avión (parpadea mientras tiene escudo)
+      const parpadeo = proteccion > 0 && Math.floor(proteccion / 6) % 2 === 0;
+      if (!parpadeo) {
+        pincel.fillStyle = "#f2eee5";
+        pincel.beginPath();
+        pincel.moveTo(x + tam / 2, y);
+        pincel.lineTo(x + tam, y + tam);
+        pincel.lineTo(x, y + tam);
+        pincel.closePath();
+        pincel.fill();
+      }
+
+      // Puntos y vidas
+      pincel.fillStyle = "white";
+      pincel.font = "20px sans-serif";
+      pincel.textAlign = "left";
+      pincel.fillText("Puntos: " + puntos, 15, 28);
+      pincel.fillText("Vidas: " + "♥".repeat(vidas), 440, 28);
+
+      // Pantalla de fin
+      if (terminado) {
+        pincel.fillStyle = "rgba(0, 0, 0, 0.6)";
+        pincel.fillRect(0, 0, lienzo.width, lienzo.height);
+        pincel.fillStyle = "white";
+        pincel.textAlign = "center";
+        pincel.font = "32px sans-serif";
+        pincel.fillText("Fin del juego", 300, 180);
+        pincel.font = "18px sans-serif";
+        pincel.fillText("Hiciste " + puntos + " puntos. Presiona Enter para jugar otra vez", 300, 215);
+      }
+    }
+
+    function bucle() {
+      actualizar();
+      dibujar();
+      requestAnimationFrame(bucle);
+    }
+    bucle();
+  </script>
+</body>
+</html>
