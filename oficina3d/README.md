@@ -1,9 +1,15 @@
-# Oficina Virtual 3D · Piso 1 (prototipo)
+# Oficina Virtual 3D (versión inicial)
 
-Recepción en 3D real (Three.js): mostrador, ventanal, plantas, fuente, ascensor dorado con puertas que se abren, y personajes 2D que giran hacia la cámara.
+Tres pisos en 3D real (Three.js), conectados por un ascensor dorado.
 
-- Caminar: WASD / flechas, o tocar el piso (tablet). Girar cámara: arrastrar. Zoom: rueda o pellizco. E: hablar / usar.
-- Ascensor: piso 1 (recepción) y piso 2 (cubículos, oficinas de Alejandra y Claude, sala de juntas). El piso 3 está en construcción.
-- Los diálogos son frases predefinidas (versión inicial). No hay IA conectada todavía.
-- Pulpo, cabra y Botones son figuras provisionales hasta tener las imágenes finales.
-- Para abrirlo local se necesita un servidor (por ejemplo `python -m http.server`) porque usa módulos ES.
+- **Piso 1 · Recepción:** mostrador, ventanal, ascensor, Secretario Pulpo.
+- **Piso 2 · Oficinas:** cubículos de vidrio, oficinas de Alejandra y de Claude, sala de juntas.
+- **Piso 3 · Café, juegos y terraza:** café vintage, zona de juegos (máquinas Galaga, Snake, Pong), terraza.
+
+Controles: WASD / flechas (o tocar el piso en tablet), arrastrar para girar la cámara, rueda para zoom, **E** para hablar o usar.
+
+Notas honestas:
+- Los personajes son figuras 3D hechas con formas simples (provisionales); sus retratos en los diálogos son las imágenes de Gemini.
+- Los diálogos son frases predefinidas. No hay IA conectada.
+- Galaga abre el juego del repositorio; la culebrita y Pong aún no tienen juego.
+- Para abrirlo local se necesita un servidor (`python -m http.server`) porque usa módulos ES.

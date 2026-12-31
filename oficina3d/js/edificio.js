@@ -15,7 +15,7 @@ export function setDestino(a) { actual = a; }
 export function bloquear(x, z, w, d, pad = 0.25) { actual.push({ x0: x - w / 2 - pad, x1: x + w / 2 + pad, z0: z - d / 2 - pad, z1: z + d / 2 + pad }); }
 
 export function planta(x, z, esc = 1, grupo) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(esc);
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(esc * 0.6);
   const maceta = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 0.7, 20), M({ color: 0xc8745a, roughness: .8 }));
   maceta.position.y = 0.35; maceta.castShadow = true; g.add(maceta);
   const tierra = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, .05, 16), M({ color: 0x3b2a1a })); tierra.position.y = .7; g.add(tierra);
@@ -26,7 +26,7 @@ export function planta(x, z, esc = 1, grupo) {
     hoja.scale.set(0.7, 1.7, 0.35); hoja.position.set(Math.cos(a) * r, 1.2 + (i % 5) * 0.2, Math.sin(a) * r);
     hoja.rotation.set(Math.sin(a) * 0.5, -a, Math.cos(a) * 0.5); hoja.castShadow = true; g.add(hoja);
   }
-  grupo.add(g); bloquear(x, z, 0.9 * esc, 0.9 * esc, 0.05);
+  grupo.add(g); bloquear(x, z, 0.9 * esc * 0.6, 0.9 * esc * 0.6, 0.05);
   return g;
 }
 
@@ -103,13 +103,13 @@ export function construirSala(escena) {
   placa.position.set(-1, 1.0, -3.63); g.add(placa);
 
   // Sillas de espera + mesa baja (lado izquierdo-frente)
-  const cuero = M({ color: 0x6b8f6a, roughness: .7 });
+  const cuero = M({ color: 0xe4e1dc, roughness: .85 });
   function sofa(x, z, ry) {
     const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; g.add(s);
     caja(2.4, 0.5, 0.95, cuero, 0, 0.45, 0, s); caja(2.4, 0.7, 0.25, cuero, 0, 0.95, -0.42, s);
     caja(0.25, 0.7, 0.95, cuero, -1.12, 0.7, 0, s); caja(0.25, 0.7, 0.95, cuero, 1.12, 0.7, 0, s);
     for (const px of [-0.95, 0.95]) caja(0.08, 0.22, 0.08, M({ color: 0x3b2a1a }), px, 0.11, 0.35, s, false);
-    caja(0.5, 0.35, 0.12, M({ color: 0xe0b44c }), -0.5, 0.88, -0.3, s);
+    caja(0.5, 0.35, 0.12, M({ color: 0x8c949c }), -0.5, 0.88, -0.3, s);
   }
   sofa(-7.5, 3.6, Math.PI / 2); bloquear(-7.5, 3.6, 1.4, 2.8);
   sofa(-4.5, 6.8, Math.PI); bloquear(-4.5, 6.8, 2.8, 1.4);

@@ -5,24 +5,26 @@ import { SALA, M, caja, bloquear, planta } from './edificio.js';
 
 const vidrio = () => new THREE.MeshPhysicalMaterial({ color: 0xcfe8f0, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0, side: THREE.DoubleSide });
 
+const marcoAcero = () => M({ color: 0x9aa3ad, metalness: .8, roughness: .3 });
 function cubiculo(g, x, z, color, quien, objeto) {
-  const mp = M({ color, roughness: .85 });
-  caja(2.6, 1.5, 0.12, mp, x, 0.75, z - 1.1, g);          // fondo
-  caja(0.12, 1.5, 2.2, mp, x - 1.3, 0.75, z, g);          // lado
-  caja(0.12, 1.5, 1.0, mp, x + 1.3, 0.75, z - 0.6, g);    // lado parcial (entrada hacia el pasillo)
-  caja(2.2, 0.08, 0.9, M({ map: T.listones([1, 1]), roughness: .5 }), x, 0.78, z - 0.65, g); // escritorio
-  caja(0.08, 0.78, 0.8, M({ color: 0x555 }), x - 1.0, 0.39, z - 0.65, g, false); caja(0.08, 0.78, 0.8, M({ color: 0x555 }), x + 1.0, 0.39, z - 0.65, g, false);
-  caja(0.75, 0.45, 0.05, M({ color: 0x14161c, roughness: .3 }), x, 1.15, z - 0.9, g);
-  const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.38), new THREE.MeshBasicMaterial({ color: [0x3a8fd8, 0x4fc08a, 0xe6a23c, 0xb06ad8][Math.floor(Math.abs(x * 7 + z) % 4)] })); pant.position.set(x, 1.15, z - 0.87); g.add(pant);
-  caja(0.1, 0.2, 0.1, M({ color: 0x222 }), x, 0.93, z - 0.9, g, false);
-  // silla
-  const si = M({ color: 0x3a3f4a, roughness: .8 });
-  caja(0.6, 0.1, 0.6, si, x, 0.5, z + 0.1, g); caja(0.6, 0.65, 0.1, si, x, 0.9, z + 0.4, g); caja(0.08, 0.45, 0.08, M({ color: 0x999 }), x, 0.25, z + 0.1, g, false);
-  // objeto personal (cada cubículo tiene su toque)
-  objeto(g, x, z);
-  // placa
-  const placa = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: T.letrero(quien, 512, 128, '#fff7e6', '#3b2a1a', 'bold 44px Georgia') }));
-  placa.position.set(x, 1.38, z - 1.03); g.add(placa);
+  const vg = vidrio(), ma = marcoAcero();
+  // Mamparas de vidrio con marco fino (fondo, lado izquierdo y media pared al pasillo)
+  const vf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.04), vg); vf.position.set(x, 0.85, z - 1.1); g.add(vf);
+  const vl = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.5, 2.2), vg); vl.position.set(x - 1.3, 0.85, z); g.add(vl);
+  const vr = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.5, 1.0), vg); vr.position.set(x + 1.3, 0.85, z - 0.6); g.add(vr);
+  for (const [px, pz] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 0.1]]) caja(0.05, 1.6, 0.05, ma, x + px, 0.8, z + pz, g, false);
+  caja(2.62, 0.04, 0.05, ma, x, 1.6, z - 1.1, g, false); caja(0.05, 0.04, 2.2, ma, x - 1.3, 1.6, z, g, false);
+  // Escritorio blanco con patas de madera
+  caja(2.2, 0.06, 0.9, M({ color: 0xf2f0ec, roughness: .4 }), x, 0.78, z - 0.65, g);
+  for (const sx of [-1, 1]) caja(0.06, 0.76, 0.8, M({ map: T.listones([1, 1], false), roughness: .5 }), x + sx * 1.0, 0.38, z - 0.65, g, false);
+  caja(0.75, 0.45, 0.04, M({ color: 0x14161c, roughness: .3 }), x, 1.15, z - 0.9, g);
+  const pant = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.38), new THREE.MeshBasicMaterial({ color: [0x7fb8e6, 0x8fd3b5, 0xe8c27a, 0xb9a3e3][Math.floor(Math.abs(x * 7 + z) % 4)] })); pant.position.set(x, 1.15, z - 0.875); g.add(pant);
+  caja(0.1, 0.2, 0.1, M({ color: 0x555 }), x, 0.93, z - 0.9, g, false);
+  const si = M({ color: 0x4a4f58, roughness: .8 });
+  caja(0.6, 0.1, 0.6, si, x, 0.5, z + 0.1, g); caja(0.6, 0.65, 0.1, si, x, 0.9, z + 0.4, g); caja(0.08, 0.45, 0.08, ma, x, 0.25, z + 0.1, g, false);
+  objeto(g, x, z, color);
+  const placa = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.26), new THREE.MeshBasicMaterial({ map: T.letrero(quien, 512, 120, '#f4f1ea', '#3b3b3b', 'bold 42px Georgia') }));
+  placa.position.set(x, 1.3, z - 1.07); g.add(placa);
   bloquear(x, z - 0.5, 2.6, 1.9, 0.1);
 }
 const taza = (g, x, z, c = 0xd94f3a) => caja(0.14, 0.14, 0.14, M({ color: c }), x + 0.8, 0.89, z - 0.55, g, false);
@@ -35,7 +37,7 @@ export function construirPiso2(escena) {
   const paredMat = M({ color: 0xe9e3d6, roughness: .9 });
 
   // Piso: alfombra gris azulada + pasillo de madera
-  const piso = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M({ color: 0x8c97a3, roughness: 1 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; g.add(piso);
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M({ color: 0xcfd2d6, roughness: .8 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; g.add(piso);
   const pasillo = new THREE.Mesh(new THREE.PlaneGeometry(W, 3), M({ map: T.maderaClara([W / 4, 0.75]), roughness: .55 })); pasillo.rotation.x = -Math.PI / 2; pasillo.position.set(0, 0.01, -1.6); pasillo.receiveShadow = true; g.add(pasillo);
 
   // Paredes
@@ -56,10 +58,10 @@ export function construirPiso2(escena) {
 
   // ---- Sala de juntas (esquina trasera izquierda) ----
   const sjx = -7.2, sjz = -5;
-  caja(7.4, 0.06, 5.4, M({ color: 0x6b4a2e, roughness: .6 }), sjx, 0.04, sjz, g, false);
+  caja(7.4, 0.06, 5.4, M({ color: 0x9aa0a7, roughness: .9 }), sjx, 0.04, sjz, g, false);
   caja(4.6, 0.12, 1.6, M({ map: T.listones([2, 1], true), roughness: .35 }), sjx, 0.78, sjz, g);
   caja(0.4, 0.75, 0.4, M({ color: 0x3b2a1a }), sjx - 1.4, 0.38, sjz, g, false); caja(0.4, 0.75, 0.4, M({ color: 0x3b2a1a }), sjx + 1.4, 0.38, sjz, g, false);
-  const si = M({ color: 0xb4452f, roughness: .8 });
+  const si = M({ color: 0xd9d6d0, roughness: .8 });
   for (let i = 0; i < 5; i++) for (const lado of [-1, 1]) { const x = sjx - 1.9 + i * 0.95, z = sjz + lado * 1.15; caja(0.55, 0.1, 0.55, si, x, 0.5, z, g); caja(0.55, 0.6, 0.08, si, x, 0.85, z + lado * 0.26, g); }
   caja(2.8, 1.5, 0.1, M({ color: 0x0f1218, roughness: .25 }), sjx, 2.4, SALA.z0 + 0.1, g);
   const gr = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: T.letrero('Reunión de datos', 512, 256, '#10243a', '#9fd8ff', 'bold 52px Georgia') })); gr.position.set(sjx, 2.4, SALA.z0 + 0.17); g.add(gr);
@@ -75,7 +77,7 @@ export function construirPiso2(escena) {
   // ---- Oficinas (esquina trasera derecha) ----
   function oficina(x0, x1, color, titulo, extra) {
     const w = x1 - x0, cxo = (x0 + x1) / 2, zc = -5.4;
-    caja(w, 0.06, 4.6, M({ color, roughness: 1 }), cxo, 0.04, zc, g, false);
+    caja(w, 0.06, 4.6, M({ color: 0xb9b4aa, roughness: 1 }), cxo, 0.04, zc, g, false);
     const vi = new THREE.Mesh(new THREE.BoxGeometry(w, 2.8, 0.06), v); vi.position.set(cxo, 1.4, zc + 2.3 - 0.3); g.add(vi);
     const vl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.8, 4.0), v); vl.position.set(x0, 1.4, zc - 0.3); g.add(vl);
     caja(w * 0.55, 0.1, 1.2, M({ map: T.listones([1, 1], true), roughness: .4 }), cxo, 0.85, zc - 0.7, g);

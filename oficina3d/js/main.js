@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.js';
 import { construirSala, construirAscensor, obstaculos, setDestino, SALA } from './edificio.js';
 import { construirPiso2 } from './piso2.js';
-import { crearPersonaje, mirarCamara, animar, resolver, vagar } from './personajes.js';
+import { construirPiso3 } from './piso3.js';
+import { construir, actualizarActor } from './actores.js';
+import { resolver, dentro } from './personajes.js';
 import { frasesDe, personajes } from './dialogos.js';
 
 const canvas = document.getElementById('c');
@@ -12,184 +14,189 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadow
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-const escena = new THREE.Scene();
-escena.background = new THREE.Color(0x1d1a24);
-const camara = new THREE.PerspectiveCamera(48, 1, 0.1, 100);
-camara.position.set(-3, 8.5, 15.5);
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x1d1a24);
+const camara = new THREE.PerspectiveCamera(48, 1, 0.1, 100); camara.position.set(-3, 8.5, 15.5);
 const controles = new OrbitControls(camara, canvas);
 controles.target.set(0, 1.4, 0); controles.enableDamping = true; controles.dampingFactor = 0.08;
-controles.minDistance = 4; controles.maxDistance = 24; controles.maxPolarAngle = Math.PI / 2.15; controles.enablePan = false;
-controles.update();
+controles.minDistance = 3.5; controles.maxDistance = 26; controles.maxPolarAngle = Math.PI / 2.15; controles.enablePan = false; controles.update();
 
-// Luces
-escena.add(new THREE.HemisphereLight(0xfff2dc, 0x6d5a48, 1.2));
-const sol = new THREE.DirectionalLight(0xffe6c2, 1.6); sol.position.set(-6, 12, 10);
-sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.camera.left = -14; sol.shadow.camera.right = 14; sol.shadow.camera.top = 12; sol.shadow.camera.bottom = -12; sol.shadow.camera.far = 45; sol.shadow.bias = -0.0004; sol.shadow.radius = 4;
+escena.add(new THREE.HemisphereLight(0xfff2dc, 0x6d5a48, 1.25));
+const sol = new THREE.DirectionalLight(0xffe6c2, 1.7); sol.position.set(-6, 12, 10);
+sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -17, right: 17, top: 13, bottom: -13, far: 45 }); sol.shadow.bias = -0.0004; sol.shadow.radius = 3;
 escena.add(sol);
 
-const piso1g = new THREE.Group(); escena.add(piso1g);
-const sala = construirSala(piso1g);
-const asc1 = construirAscensor(piso1g);
-const obst2 = []; setDestino(obst2);
-const piso2g = construirPiso2(escena);
-const asc2 = construirAscensor(piso2g, 2); asc2.actualizarIndic('2');
+// ---- Pisos ----
+const limBase = { x0: SALA.x0, x1: SALA.x1, z0: SALA.z0, z1: SALA.z1 };
+const g1 = new THREE.Group(); escena.add(g1);
+construirSala(g1); const asc1 = construirAscensor(g1);
+const obst2 = [], obst3 = [];
+setDestino(obst2); const g2 = construirPiso2(escena); const asc2 = construirAscensor(g2, 2); asc2.actualizarIndic('2');
+setDestino(obst3); const p3 = construirPiso3(escena); const g3 = p3.g; const asc3 = construirAscensor(g3, 3); asc3.actualizarIndic('3');
 setDestino(obstaculos);
-let piso = 1;
-const pisos = { 1: { g: piso1g, asc: asc1, obst: obstaculos }, 2: { g: piso2g, asc: asc2, obst: obst2 } };
-let asc = asc1, obstActual = obstaculos;
-const asc_pos = asc1.pos;
-const limites = { x0: SALA.x0, x1: SALA.x1, z0: SALA.z0, z1: SALA.z1 };
+const pisos = { 1: { g: g1, asc: asc1, obst: obstaculos, lim: limBase, titulo: 'Piso 1 · Recepción' }, 2: { g: g2, asc: asc2, obst: obst2, lim: limBase, titulo: 'Piso 2 · Oficinas y sala de juntas' }, 3: { g: g3, asc: asc3, obst: obst3, lim: p3.limites, titulo: 'Piso 3 · Café, juegos y terraza' } };
+let piso = 1; const aqui = (n) => n.piso === 0 || n.piso === piso;
+const EX = asc1.pos.x, EZ = asc1.pos.z; // posición del ascensor
+const SALIDA = { x: EX - 2.2, z: EZ };
 
-// Personajes
-const P = 'personajes/';
-const tu = crearPersonaje(escena, { id: 'tu', archivo: P + 'tu.png', alto: 2.0, x: -1, z: 5.2 });
-const pulpo = crearPersonaje(escena, { id: 'pulpo', archivo: P + 'pulpo.png', alto: 2.7, x: -1, z: -5.4 });
-const botones = crearPersonaje(escena, { id: 'botones', archivo: P + 'botones.png', alto: 2.5, x: asc1.pos.x + 1.2, z: asc1.pos.z });
-const cabra = crearPersonaje(escena, { id: 'cabra', archivo: P + 'cabra.png', alto: 1.5, x: 4, z: 3 });
-const gato = crearPersonaje(escena, { id: 'notion', archivo: P + 'notion.png', alto: 1.7, x: -6, z: -1 });
-pulpo.grupo.position.y = 0.0;
-const claude = crearPersonaje(escena, { id: 'claude', archivo: P + 'claude.png', alto: 2.1, x: 9.0, z: -5.6 });
-const perplexity = crearPersonaje(escena, { id: 'perplexity', archivo: P + 'perplexity.png', alto: 1.9, x: -6.4, z: 1.9 });
-const notebooklm = crearPersonaje(escena, { id: 'notebooklm', archivo: P + 'notebooklm.png', alto: 1.7, x: -3.6, z: 1.9 });
-for (const n of [pulpo, cabra, gato]) n.piso = 1; for (const n of [claude, perplexity, notebooklm]) n.piso = 2; botones.piso = 0; tu.piso = 0;
-const todos = [tu, pulpo, botones, cabra, gato, claude, perplexity, notebooklm];
+// ---- Personajes 3D ----
+const act = {}; const lista = [];
+function nuevo(id, piso, x, z, esc = 1) { const a = construir(id); a.root.position.set(x, 0, z); a.root.scale.setScalar(esc); a.piso = piso; a.x0 = x; escena.add(a.root); act[id] = a; lista.push(a); a.vel = 1.3; a.ruta = null; a.paso = 0; a.espera = 0; return a; }
+const tu = nuevo('tu', 0, -1, 5.2); tu.sosteniendo = true;
+const pulpo = nuevo('pulpo', 1, -1, -5.5); pulpo.root.rotation.y = 0;
+const botones = nuevo('botones', 0, EX + 1.25, EZ); botones.root.rotation.y = -Math.PI / 2;
+const cabra = nuevo('cabra', 1, 4, 3); cabra.vel = 1.0;
+const gato = nuevo('notion', 3, -6.5, -0.5); gato.vel = 0.9;
+const claude = nuevo('claude', 2, 9.0, -5.2); const perplexity = nuevo('perplexity', 2, -6.4, 2.0); const notebooklm = nuevo('notebooklm', 2, -3.6, 2.0); notebooklm.vel = 0.8;
+claude.sosteniendo = perplexity.sosteniendo = notebooklm.sosteniendo = gato.sosteniendo = true;
 const hablables = [pulpo, botones, cabra, gato, claude, perplexity, notebooklm];
-const aqui = (n) => n.piso === 0 || n.piso === piso;
-// el pulpo va detrás del mostrador: se eleva un poco para que se vea
-pulpo.plano.renderOrder = 1;
-const nombresId = { pulpo: 'pulpo', botones: 'botones', cabra: 'cabra', notion: 'notion', claude: 'claude', perplexity: 'perplexity', notebooklm: 'notebooklm' };
 
-// Entrada: teclas
+// Rutinas: pasos {x,z,t(espera en seg),piso?}. Un paso con "piso" significa tomar el ascensor.
+const E = (p) => ({ x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: p });
+claude.ruta = [{ x: 9.0, z: -5.2, t: 7 }, { x: 8.2, z: -1.6, t: 0 }, { x: 0, z: -1.6, t: 0 }, { x: -4.1, z: -1.6, t: 0 }, { x: -4.1, z: -3.2, t: 0 }, { x: -6.2, z: -3.9, t: 9 }, { x: -4.1, z: -3.2, t: 0 }, { x: -4.1, z: -1.6, t: 0 }, { x: 8.2, z: -1.6, t: 0 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 3 }, { x: 5, z: 0.5, t: 0 }, { x: -1, z: 0, t: 0 }, { x: -4.5, z: -4.2, t: 8 }, { x: -1, z: 0, t: 0 }, { x: 5, z: 0.5, t: 0 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 2 }, { x: 8.2, z: -1.6, t: 0 }];
+perplexity.ruta = [{ x: -6.4, z: 2.0, t: 10 }, { x: -6.4, z: 3.3, t: 0 }, { x: 3, z: 3.3, t: 0 }, { x: 3, z: -1.6, t: 0 }, { x: -8, z: -1.6, t: 0 }, { x: -9.8, z: -1.6, t: 6 }, { x: -6.4, z: -1.6, t: 0 }, { x: -6.4, z: 3.3, t: 0 }];
+notebooklm.ruta = [{ x: -3.6, z: 2.0, t: 12 }, { x: -3.6, z: 3.3, t: 0 }, { x: -9.5, z: 3.3, t: 8 }, { x: -3.6, z: 3.3, t: 0 }];
+const T = { 1: 'tu' };
+
+// ---- Entrada ----
 const teclas = {};
 addEventListener('keydown', (e) => { teclas[e.code] = true; if (e.code === 'KeyE') accion(); if (e.code === 'Escape') cerrarTodo(); });
 addEventListener('keyup', (e) => { teclas[e.code] = false; });
-
-// UI
 const $ = (id) => document.getElementById(id);
 const promptEl = $('prompt'), dlg = $('dialogo'), panel = $('panel'), nota = $('nota');
 let dialogoActivo = null, cola = [], enViaje = false, objetivo = null;
+function mostrarDialogo(id) { const p = personajes[id]; cola = frasesDe(id).slice(); dialogoActivo = p.nombre; $('retrato').src = `personajes/${id}.png`; siguiente(); }
+function siguiente() { if (!cola.length) { dlg.classList.remove('on'); dialogoActivo = null; return; } $('dn').textContent = dialogoActivo; $('dt').textContent = cola.shift(); dlg.classList.add('on'); }
+function cerrarTodo() { dlg.classList.remove('on'); dialogoActivo = null; cola = []; panel.style.display = 'none'; }
+function mensaje(txt, ms = 2400) { nota.textContent = txt; nota.style.display = 'block'; clearTimeout(mensaje.t); mensaje.t = setTimeout(() => nota.style.display = 'none', ms); }
 
-function mostrarDialogo(id) {
-  const lista = frasesDe(nombresId[id]);
-  cola = lista.slice(); siguiente(personajes[nombresId[id]].nombre);
-  dialogoActivo = personajes[nombresId[id]].nombre;
-}
-function siguiente(nombre) {
-  if (!cola.length) { dlg.style.display = 'none'; dialogoActivo = null; return; }
-  $('dn').textContent = nombre; $('dt').textContent = cola.shift(); dlg.style.display = 'block';
-}
-function cerrarTodo() { dlg.style.display = 'none'; dialogoActivo = null; cola = []; panel.style.display = 'none'; }
-function mensaje(txt, ms = 2200) { nota.textContent = txt; nota.style.display = 'block'; clearTimeout(mensaje.t); mensaje.t = setTimeout(() => nota.style.display = 'none', ms); }
-
-let cercano = null, cercaAscensor = false;
+let cercano = null, cercaAscensor = false, cercaArcade = null;
 function accion() {
   if (enViaje) return;
-  if (dialogoActivo) { siguiente(dialogoActivo); return; }
+  if (dialogoActivo) { siguiente(); return; }
   if (panel.style.display === 'flex') return;
   if (cercano) mostrarDialogo(cercano.id);
-  else if (cercaAscensor) { panel.style.display = 'flex'; }
+  else if (cercaArcade) { if (cercaArcade.tipo === 'galaga') { mensaje('Abriendo Galaga en otra pestaña 🚀'); window.open('../index.html', '_blank'); } else mensaje('Esta máquina todavía no tiene juego (próximamente) 🐍', 2600); }
+  else if (cercaAscensor) panel.style.display = 'flex';
 }
-promptEl.style.pointerEvents = 'auto'; promptEl.style.cursor = 'pointer'; promptEl.addEventListener('click', accion);
-dlg.addEventListener('click', accion);
+promptEl.style.pointerEvents = 'auto'; promptEl.style.cursor = 'pointer'; promptEl.addEventListener('click', accion); dlg.addEventListener('click', accion);
 panel.querySelector('.cerrar').addEventListener('click', () => panel.style.display = 'none');
 panel.querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => { panel.style.display = 'none'; viajar(+b.dataset.p); }));
+const esperar = (ms) => new Promise(r => setTimeout(r, ms));
 
-function esperar(ms) { return new Promise(r => setTimeout(r, ms)); }
+function irAPiso(n) {
+  pisos[piso].g.visible = false; piso = n; pisos[piso].g.visible = true;
+  $('tpiso').textContent = 'Oficina Virtual · ' + pisos[piso].titulo;
+}
 async function viajar(destino) {
   if (destino === piso) { mensaje(`Ya estás en el piso ${piso}`); return; }
-  enViaje = true; asc.est.destino = 0; await esperar(900);
-  const cur = piso; asc.actualizarIndic(String(cur));
-  const paso = destino > cur ? 1 : -1;
-  if (destino === 3) {
-    for (let p = cur + paso; p <= 3; p++) { await esperar(700); asc.actualizarIndic(String(p)); }
-    mensaje('Piso 3: todavía en construcción 🛠️ (café y zona de juegos)', 2600); await esperar(2600);
-    for (let p = 2; p >= cur; p--) { await esperar(500); asc.actualizarIndic(String(p)); }
-    await esperar(300); asc.est.destino = 1; enViaje = false; return;
-  }
-  for (let p = cur + paso; p !== destino + paso; p += paso) { await esperar(700); asc.actualizarIndic(String(p)); }
-  // cambia de piso
-  pisos[piso].g.visible = false; piso = destino; pisos[piso].g.visible = true; asc = pisos[piso].asc; obstActual = pisos[piso].obst;
-  asc.actualizarIndic(String(piso)); asc.est.abierta = 0;
-  tu.grupo.position.set(asc.pos.x - 2.2, 0, asc.pos.z); objetivo = null;
-  // la cabra pasea por todos los pisos
-  if (Math.random() < 0.6) { cabra.piso = piso; cabra.grupo.position.set(asc.pos.x - 4, 0, asc.pos.z + 2); cabra.destino = null; }
-  document.getElementById('titulo').firstChild.textContent = piso === 1 ? 'Oficina Virtual · Piso 1 · Recepción' : 'Oficina Virtual · Piso 2 · Oficinas y sala de juntas';
-  await esperar(500); asc.est.destino = 1; enViaje = false;
+  enViaje = true; const A = pisos[piso].asc; A.est.destino = 0; await esperar(900);
+  const paso = destino > piso ? 1 : -1;
+  for (let p = piso + paso; p !== destino + paso; p += paso) { await esperar(700); A.actualizarIndic(String(p)); }
+  A.actualizarIndic(String(piso));
+  irAPiso(destino); const B = pisos[piso].asc; B.est.abierta = 0;
+  tu.root.position.set(SALIDA.x, 0, SALIDA.z); tu.root.rotation.y = -Math.PI / 2; objetivo = null;
+  if (Math.random() < 0.5) enviarCabra(piso);
+  await esperar(500); B.est.destino = 1; enViaje = false;
 }
+function enviarCabra(p) { cabra.piso = p; cabra.root.position.set(SALIDA.x - 1.2, 0, SALIDA.z + 1.5); cabra.dest = null; }
 
 // Tocar el piso para caminar (tablet)
-const rayo = new THREE.Raycaster(), ptr = new THREE.Vector2();
-const planoPiso = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const rayo = new THREE.Raycaster(), ptr = new THREE.Vector2(), planoPiso = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 let down = null;
 canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 canvas.addEventListener('pointerup', (e) => {
   if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6 || performance.now() - down.t > 400) return;
-  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-  rayo.setFromCamera(ptr, camara); const pt = new THREE.Vector3();
+  ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rayo.setFromCamera(ptr, camara); const pt = new THREE.Vector3();
   if (rayo.ray.intersectPlane(planoPiso, pt)) objetivo = new THREE.Vector2(pt.x, pt.z);
 });
-
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-// Bucle
-const reloj = new THREE.Clock(); let t = 0;
+// ---- Movimiento de NPC ----
+const fantasma = { grupo: null };
+function caminarA(a, x, z, dt, vel) {
+  const p = a.root.position, dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+  if (d < 0.12) return { llego: true, dir: null };
+  p.x += dx / d * vel * dt; p.z += dz / d * vel * dt; return { llego: false, dir: Math.atan2(dx, dz) };
+}
+function actualizarRuta(a, dt) {
+  if (a.espera > 0) { a.espera -= dt; return { cam: false, dir: null }; }
+  const s = a.ruta[a.paso]; const r = caminarA(a, s.x, s.z, dt, a.vel);
+  if (r.llego) {
+    if (s.piso) { a.piso = s.piso; a.root.position.set(SALIDA.x, 0, SALIDA.z); }
+    a.espera = s.t || 0; a.paso = (a.paso + 1) % a.ruta.length; return { cam: false, dir: null };
+  }
+  return { cam: true, dir: r.dir };
+}
+function vagar(a, dt) {
+  const P = pisos[a.piso]; const p = a.root.position;
+  if (a.espera > 0) { a.espera -= dt; return { cam: false, dir: null }; }
+  if (!a.dest) {
+    for (let i = 0; i < 25; i++) { const x = P.lim.x0 + 1.5 + Math.random() * (P.lim.x1 - P.lim.x0 - 3.5), z = P.lim.z0 + 1.5 + Math.random() * (P.lim.z1 - P.lim.z0 - 3); if (!dentro(x, z, P.obst)) { a.dest = { x, z }; break; } }
+    if (!a.dest) { a.espera = 1; return { cam: false, dir: null }; }
+  }
+  const a0 = { x: p.x, z: p.z }; const r = caminarA(a, a.dest.x, a.dest.z, dt, a.vel);
+  const fake = { grupo: { position: p } }; resolver(fake, P.obst, P.lim);
+  if (r.llego || Math.hypot(p.x - a0.x, p.z - a0.z) < a.vel * dt * 0.2) { a.dest = null; a.espera = 2 + Math.random() * 5; return { cam: false, dir: null }; }
+  return { cam: true, dir: r.dir };
+}
+
+// ---- Bucle ----
+const reloj = new THREE.Clock(); let t = 0, relojCabra = 40;
 const dirCam = new THREE.Vector3();
 function bucle() {
   const dt = Math.min(reloj.getDelta(), 0.05); t += dt;
-  // mover jugador
-  let ix = (teclas.KeyD || teclas.ArrowRight ? 1 : 0) - (teclas.KeyA || teclas.ArrowLeft ? 1 : 0);
-  let iz = (teclas.KeyS || teclas.ArrowDown ? 1 : 0) - (teclas.KeyW || teclas.ArrowUp ? 1 : 0);
-  let mueve = false;
+  const P = pisos[piso], asc = P.asc;
+  // jugador
+  const ix = (teclas.KeyD || teclas.ArrowRight ? 1 : 0) - (teclas.KeyA || teclas.ArrowLeft ? 1 : 0);
+  const iz = (teclas.KeyS || teclas.ArrowDown ? 1 : 0) - (teclas.KeyW || teclas.ArrowUp ? 1 : 0);
+  let mueve = false, dirTu = null; const pt = tu.root.position;
   if (!enViaje && !dialogoActivo && panel.style.display !== 'flex') {
-    if (ix || iz) { objetivo = null; camara.getWorldDirection(dirCam); dirCam.y = 0; dirCam.normalize();
-      const der = new THREE.Vector3().crossVectors(dirCam, new THREE.Vector3(0, 1, 0));
-      const v = dirCam.clone().multiplyScalar(-iz).add(der.multiplyScalar(ix)).normalize().multiplyScalar(3.4 * dt);
-      tu.grupo.position.add(v); mueve = true;
-    } else if (objetivo) {
-      const dx = objetivo.x - tu.grupo.position.x, dz = objetivo.y - tu.grupo.position.z, d = Math.hypot(dx, dz);
-      if (d < 0.15) objetivo = null; else { tu.grupo.position.x += dx / d * 3.4 * dt; tu.grupo.position.z += dz / d * 3.4 * dt; mueve = true; }
-    }
-    resolver(tu, obstActual, limites);
+    let vx = 0, vz = 0;
+    if (ix || iz) { objetivo = null; camara.getWorldDirection(dirCam); dirCam.y = 0; dirCam.normalize(); const der = new THREE.Vector3().crossVectors(dirCam, new THREE.Vector3(0, 1, 0)); const v = dirCam.clone().multiplyScalar(-iz).add(der.multiplyScalar(ix)).normalize(); vx = v.x; vz = v.z; }
+    else if (objetivo) { const dx = objetivo.x - pt.x, dz = objetivo.y - pt.z, d = Math.hypot(dx, dz); if (d < 0.15) objetivo = null; else { vx = dx / d; vz = dz / d; } }
+    if (vx || vz) { pt.x += vx * 3.4 * dt; pt.z += vz * 3.4 * dt; mueve = true; dirTu = Math.atan2(vx, vz); }
+    resolver({ grupo: { position: pt } }, P.obst, P.lim);
   }
-  // NPCs
-  const gc = vagar(cabra, dt, pisos[cabra.piso].obst, limites, 1.0); const gt = vagar(gato, dt, obstaculos, limites, 0.8);
-  for (const n of [cabra, gato]) { const g = n.grupo.position; for (const o of todos) { if (o === n || o === pulpo || o === botones || o.piso !== n.piso && o !== tu) continue; const d = Math.hypot(g.x - o.grupo.position.x, g.z - o.grupo.position.z); if (d < 0.8 && d > 0.001) { g.x += (g.x - o.grupo.position.x) / d * 0.02; g.z += (g.z - o.grupo.position.z) / d * 0.02; } } }
-
-  // Ascensor: se abre al acercarte
-  const pa = new THREE.Vector2(asc.pos.x - 2, asc.pos.z);
-  for (const n of todos) n.grupo.visible = aqui(n);
-  const dA = Math.hypot(tu.grupo.position.x - pa.x, tu.grupo.position.z - pa.y);
-  cercaAscensor = dA < 3.6;
+  // NPC
+  for (const a of lista) {
+    if (a === tu || a === pulpo || a === botones) continue;
+    let r = { cam: false, dir: null };
+    if (a.ruta) r = actualizarRuta(a, dt); else if (a === cabra || a === gato) r = vagar(a, dt);
+    a.cam = r.cam; a.dirN = r.dir;
+  }
+  // la cabra viaja de piso a veces
+  relojCabra -= dt; if (relojCabra < 0) { relojCabra = 45 + Math.random() * 40; const n = [1, 2, 3].filter(x => x !== cabra.piso)[Math.floor(Math.random() * 2)]; enviarCabra(n); }
+  // separar actores cercanos (que no se atraviesen)
+  for (const a of lista) { if (!aqui(a) || a === pulpo || a === botones) continue; for (const b of lista) { if (b === a || !aqui(b) || b === pulpo || b === botones || (a.piso !== b.piso && a.piso !== 0 && b.piso !== 0)) continue; const dx = a.root.position.x - b.root.position.x, dz = a.root.position.z - b.root.position.z, d = Math.hypot(dx, dz); const lim = (a === cabra || b === cabra || a === gato || b === gato) ? 0.5 : 0.65; if (d < lim && d > 0.001) { const f = (lim - d) * 0.5; if (a !== claude && a !== perplexity && a !== notebooklm || true) { a.root.position.x += dx / d * f * Math.min(1, dt * 6); a.root.position.z += dz / d * f * Math.min(1, dt * 6); } } } }
+  // ascensor
+  const pa = { x: EX - 2.2, z: EZ }; const dA = Math.hypot(pt.x - pa.x, pt.z - pa.z); cercaAscensor = dA < 3.4;
   if (!enViaje) asc.est.destino = dA < 6 ? 1 : 0;
-  asc.actualizar(dt);
-  botones.plano.visible = true;
-
-  // Cercanía a NPCs
+  for (const k of [1, 2, 3]) pisos[k].asc.actualizar(dt);
+  // cercanías
   cercano = null; let mejor = 2.6;
-  for (const n of hablables) { if (!aqui(n)) continue; const d = Math.hypot(tu.grupo.position.x - n.grupo.position.x, tu.grupo.position.z - n.grupo.position.z); if (d < mejor) { mejor = d; cercano = n; } }
-  if (cercano && cercaAscensor && cercano.id !== 'botones') { /* prioriza el más cercano */ }
-  if (cercano && cercano.id === 'botones') { cercano = null; }
+  for (const n of hablables) { if (!aqui(n) || n === botones) continue; const d = Math.hypot(pt.x - n.root.position.x, pt.z - n.root.position.z); if (d < mejor) { mejor = d; cercano = n; } }
+  cercaArcade = null; if (piso === 3) for (const ar of p3.arcades) if (Math.hypot(pt.x - ar.x, pt.z - ar.z) < 1.5) cercaArcade = ar;
   if (dialogoActivo || enViaje || panel.style.display === 'flex') promptEl.style.display = 'none';
-  else if (cercano) { promptEl.style.display = 'block'; promptEl.textContent = `E · hablar con ${personajes[nombresId[cercano.id]].nombre}`; }
+  else if (cercano) { promptEl.style.display = 'block'; promptEl.textContent = `E · hablar con ${personajes[cercano.id].nombre}`; }
+  else if (cercaArcade) { promptEl.style.display = 'block'; promptEl.textContent = cercaArcade.tipo === 'galaga' ? 'E · jugar Galaga' : 'E · máquina (próximamente)'; }
   else if (cercaAscensor) { promptEl.style.display = 'block'; promptEl.textContent = 'E · usar el ascensor (Botones)'; }
   else promptEl.style.display = 'none';
-
-  // Animación personajes
-  for (const p of todos) if (aqui(p)) mirarCamara(p, camara);
-  animar(tu, t, mueve, dt); animar(pulpo, t, false, dt, 0.045); animar(botones, t, false, dt, 0.02);
-  animar(cabra, t, gc, dt); animar(gato, t, gt, dt);
-  pulpo.plano.position.y = pulpo.alto / 2 + Math.sin(t * 2) * 0.03;
-  // gotas de la fuente
-  sala.fuente.gotas.forEach((d, i) => { const k = (t * 0.9 + i / 10) % 1; const a = (i / 10) * Math.PI * 2; d.position.set(Math.cos(a) * k * 0.7, 1.5 - (k - 0.35) * (k - 0.35) * 3 + 0.0, Math.sin(a) * k * 0.7); });
-
-  // Cámara sigue al jugador suavemente
-  const obj = new THREE.Vector3(tu.grupo.position.x, 1.3, tu.grupo.position.z);
-  const delta = obj.clone().sub(controles.target).multiplyScalar(Math.min(1, dt * 2.5));
-  controles.target.add(delta); camara.position.add(delta);
-  controles.update();
+  // animar y mostrar
+  for (const a of lista) {
+    a.root.visible = aqui(a);
+    if (a === tu) actualizarActor(a, t, dt, mueve, dirTu);
+    else if (a === pulpo || a === botones) actualizarActor(a, t, dt, false, null);
+    else actualizarActor(a, t, dt, !!a.cam, a.dirN);
+  }
+  // hacer que los que están quietos y cerca del jugador lo miren
+  for (const a of hablables) if (aqui(a) && !a.cam && a !== botones && a !== pulpo) { const d = Math.hypot(pt.x - a.root.position.x, pt.z - a.root.position.z); if (d < 3.2 && !a.ruta) { const dir = Math.atan2(pt.x - a.root.position.x, pt.z - a.root.position.z); let q = dir - a.root.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); a.root.rotation.y += q * Math.min(1, dt * 4); } }
+  // cámara sigue al jugador
+  const obj = new THREE.Vector3(pt.x, 1.3, pt.z); const delta = obj.clone().sub(controles.target).multiplyScalar(Math.min(1, dt * 2.5)); controles.target.add(delta); camara.position.add(delta); controles.update();
   renderer.render(escena, camara);
   requestAnimationFrame(bucle);
 }
-window.__oficina = { tu, camara, controles, get asc() { return asc; }, accion, viajar, teclas, renderer, cabra, claude };
+// precarga de luces/sombras de cada piso para evitar tirones al viajar
+for (const n of [3, 2, 1]) { irAPiso(n); renderer.render(escena, camara); }
+window.__oficina = { tu, camara, controles, get piso() { return piso; }, accion, viajar, irAPiso, teclas, renderer, act, pisos };
 bucle();

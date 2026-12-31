@@ -14,7 +14,7 @@
   #aviso{top:12px;right:14px;font-size:11px;background:rgba(120,60,20,.8);padding:6px 10px;border-radius:10px;max-width:230px;line-height:1.35}
   #prompt{left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,14,10,.85);border:1px solid #f3d98b;border-radius:14px;padding:8px 16px;font-size:14px;display:none}
   #dialogo{left:50%;bottom:24px;transform:translateX(-50%);width:min(620px,92vw);background:rgba(255,247,230,.97);color:#3b2a1a;border:3px solid #b8862b;border-radius:16px;padding:12px 18px;display:none;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-  #dialogo b{display:block;color:#8a5a12;margin-bottom:4px;font-size:15px}
+  #dialogo{display:none;gap:14px;align-items:center}#dialogo.on{display:flex}#retrato{height:86px;width:auto;max-width:90px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}#dialogo b{display:block;color:#8a5a12;margin-bottom:4px;font-size:15px}
   #dialogo p{margin:0;font-size:15px;line-height:1.45}
   #dialogo i{display:block;margin-top:6px;font-size:11px;opacity:.6}
   #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,6,2,.55);pointer-events:auto}
@@ -28,16 +28,16 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="titulo" class="hud">Oficina Virtual · Piso 1 · Recepción<small>Prototipo 3D (versión inicial) · pisos 1 y 2</small></div>
-<div id="aviso" class="hud">Figuras provisionales: pulpo, cabra y Botones se cambian por tus imágenes de Gemini. Diálogos predefinidos (sin IA en vivo todavía).</div>
+<div id="titulo" class="hud"><span id="tpiso">Oficina Virtual · Piso 1 · Recepción</span><small>Versión inicial · 3 pisos</small></div>
+<div id="aviso" class="hud">Personajes 3D hechos con formas simples (provisionales). Diálogos predefinidos: sin IA conectada todavía.</div>
 <div id="ayuda" class="hud">WASD / flechas: caminar · Arrastrar: girar cámara · Rueda: zoom · E: hablar o usar</div>
 <div id="prompt" class="hud"></div>
 <div id="nota" class="hud"></div>
-<div id="dialogo" class="hud"><b id="dn"></b><p id="dt"></p><i>versión inicial · frases predefinidas · E para cerrar</i></div>
+<div id="dialogo" class="hud"><img id="retrato" alt=""><div><b id="dn"></b><p id="dt"></p><i>versión inicial · frases predefinidas · E para cerrar</i></div></div>
 <div id="panel"><div class="caja"><h3>Botones · Ascensor</h3>
 <button data-p="1">1 · Recepción</button>
 <button data-p="2">2 · Oficinas y sala de juntas</button>
-<button data-p="3">3 · Cafetería y zona de descanso</button>
+<button data-p="3">3 · Café, juegos y terraza</button>
 <button class="cerrar">cerrar</button></div></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module" src="./js/main.js"></script>
