@@ -5,12 +5,14 @@ import * as T from './texturas.js';
 export const SALA = { x0: -11, x1: 11, z0: -8, z1: 8, alto: 5.2 };
 export const obstaculos = []; // cajas {x0,x1,z0,z1} donde nadie camina
 
-const M = (o) => new THREE.MeshStandardMaterial(o);
-function caja(w, h, d, mat, x, y, z, grupo, sombra = true) {
+export const M = (o) => new THREE.MeshStandardMaterial(o);
+export function caja(w, h, d, mat, x, y, z, grupo, sombra = true) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.position.set(x, y, z); m.castShadow = sombra; m.receiveShadow = true; grupo.add(m); return m;
 }
-function bloquear(x, z, w, d, pad = 0.25) { obstaculos.push({ x0: x - w / 2 - pad, x1: x + w / 2 + pad, z0: z - d / 2 - pad, z1: z + d / 2 + pad }); }
+let actual = obstaculos;
+export function setDestino(a) { actual = a; }
+export function bloquear(x, z, w, d, pad = 0.25) { actual.push({ x0: x - w / 2 - pad, x1: x + w / 2 + pad, z0: z - d / 2 - pad, z1: z + d / 2 + pad }); }
 
 export function planta(x, z, esc = 1, grupo) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(esc);
@@ -138,7 +140,7 @@ export function construirSala(escena) {
 }
 
 // ---------- Ascensor dorado en la pared derecha ----------
-export function construirAscensor(escena) {
+export function construirAscensor(escena, nivel = 1) {
   const g = new THREE.Group(); escena.add(g);
   const x = SALA.x1; const z = 0.5; // centro del ascensor sobre la pared derecha
   const oro = M({ map: T.dorado([1, 1]), metalness: .85, roughness: .28 });
@@ -174,7 +176,7 @@ export function construirAscensor(escena) {
   const botonLuz = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff5040 })); botonLuz.position.set(x - 0.13, 1.7, z - w / 2 - 0.65); g.add(botonLuz);
   // Cartel
   const cartel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: T.letrero('ASCENSOR', 512, 128, null, '#f6dc94', 'bold 64px Georgia'), transparent: true })); cartel.rotation.y = -Math.PI / 2; cartel.position.set(x - 0.1, h + 1.15, z); g.add(cartel);
-  obstaculos.push({ x0: x - 0.9, x1: x + 3, z0: z - w / 2 - 0.3, z1: z + w / 2 + 0.3 }); // se puede "entrar" solo con el truco del viaje; mientras tanto bloquea
+  actual.push({ x0: x - 0.9, x1: x + 3, z0: z - w / 2 - 0.3, z1: z + w / 2 + 0.3 }); // se puede "entrar" solo con el truco del viaje; mientras tanto bloquea
   // Alfombra de entrada
   const al = new THREE.Mesh(new THREE.PlaneGeometry(3, 2.2), M({ color: 0x7a2f2f, roughness: 1 })); al.rotation.x = -Math.PI / 2; al.rotation.z = Math.PI / 2; al.position.set(x - 1.8, 0.03, z); al.receiveShadow = true; g.add(al);
 

@@ -7,11 +7,17 @@ const sombraTex = T.sombraBlob();
 
 export function crearPersonaje(escena, { id, archivo, alto, x, z, giroFlotante = 0 }) {
   const grupo = new THREE.Group(); grupo.position.set(x, 0, z); escena.add(grupo);
-  const mat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.04, side: THREE.DoubleSide });
-  const plano = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); grupo.add(plano);
-  const luzRelleno = null;
+  // Muñeco con volumen: material que recibe luz + capas traseras (grosor) + sombra propia con la silueta
+  const mat = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, emissive: 0x2a2018, emissiveIntensity: 0.35 });
+  const matGrosor = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, color: 0x6e6258 });
+  const plano = new THREE.Group(); grupo.add(plano);
+  const frente = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); frente.castShadow = true; plano.add(frente);
+  const capas = [];
+  for (let k = 1; k <= 6; k++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), matGrosor); c.position.z = -0.014 * k; plano.add(c); capas.push(c); }
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5 });
+  frente.customDepthMaterial = depth;
   cargador.load(archivo, (t) => {
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true;
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.map = t; matGrosor.map = t; depth.map = t; mat.needsUpdate = matGrosor.needsUpdate = depth.needsUpdate = true;
     const a = t.image.width / t.image.height; plano.scale.set(alto * a, alto, 1); plano.position.y = alto / 2;
     p.ancho = alto * a;
   });
