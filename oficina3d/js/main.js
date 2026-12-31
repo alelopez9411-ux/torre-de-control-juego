@@ -5,7 +5,7 @@ import { construirPiso2 } from './piso2.js';
 import { construirPiso3 } from './piso3.js';
 import { construir, actualizarActor } from './actores.js';
 import { resolver, dentro } from './personajes.js';
-import { frasesDe, personajes } from './dialogos.js';
+import { frasesDe, personajes, murmullos, saludos, charlas } from './dialogos.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -55,7 +55,62 @@ const E = (p) => ({ x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: p });
 claude.ruta = [{ x: 9.0, z: -5.2, t: 7 }, { x: 8.2, z: -1.6, t: 0 }, { x: 0, z: -1.6, t: 0 }, { x: -4.1, z: -1.6, t: 0 }, { x: -4.1, z: -3.2, t: 0 }, { x: -6.2, z: -3.9, t: 9 }, { x: -4.1, z: -3.2, t: 0 }, { x: -4.1, z: -1.6, t: 0 }, { x: 8.2, z: -1.6, t: 0 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 3 }, { x: 5, z: 0.5, t: 0 }, { x: -1, z: 0, t: 0 }, { x: -4.5, z: -4.2, t: 8 }, { x: -1, z: 0, t: 0 }, { x: 5, z: 0.5, t: 0 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 2 }, { x: 8.2, z: -1.6, t: 0 }];
 perplexity.ruta = [{ x: -6.4, z: 2.0, t: 10 }, { x: -6.4, z: 3.3, t: 0 }, { x: 3, z: 3.3, t: 0 }, { x: 3, z: -1.6, t: 0 }, { x: -8, z: -1.6, t: 0 }, { x: -9.8, z: -1.6, t: 6 }, { x: -6.4, z: -1.6, t: 0 }, { x: -6.4, z: 3.3, t: 0 }];
 notebooklm.ruta = [{ x: -3.6, z: 2.0, t: 12 }, { x: -3.6, z: 3.3, t: 0 }, { x: -9.5, z: 3.3, t: 8 }, { x: -3.6, z: 3.3, t: 0 }];
-const T = { 1: 'tu' };
+// ---- Globos de diálogo ----
+const capaB = document.createElement('div'); capaB.id = 'burbujas'; document.body.appendChild(capaB);
+const altoB = { pulpo: 2.35, botones: 2.0, cabra: 1.3, notion: 1.95, claude: 2.1, perplexity: 2.1, notebooklm: 2.0 };
+function decir(a, texto, seg = 3.5) {
+  if (!a.bur) { const el = document.createElement('div'); el.className = 'burbuja'; capaB.appendChild(el); a.bur = { el, ttl: 0 }; }
+  a.bur.el.textContent = texto; a.bur.ttl = seg; a.bur.el.style.opacity = 1;
+}
+const vB = new THREE.Vector3();
+function actualizarBurbujas(dt) {
+  for (const a of lista) {
+    if (!a.bur) continue; a.bur.ttl -= dt;
+    if (a.bur.ttl <= 0 || !aqui(a) || a === tu || enViaje) { a.bur.el.style.opacity = 0; continue; }
+    vB.set(a.root.position.x, altoB[a.id] ?? 2, a.root.position.z).project(camara);
+    if (vB.z > 1) { a.bur.el.style.opacity = 0; continue; }
+    a.bur.el.style.opacity = Math.min(1, a.bur.ttl * 2);
+    a.bur.el.style.transform = `translate(-50%,-100%) translate(${(vB.x * 0.5 + 0.5) * innerWidth}px,${(-vB.y * 0.5 + 0.5) * innerHeight}px)`;
+  }
+}
+// Murmullos al azar, saludos al acercarte y charlas cuando dos se cruzan
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+for (const a of hablables) { a.proxM = 4 + Math.random() * 8; a.saludado = false; }
+let enfriaCharla = 12, charlaAct = null;
+function charlar(a, b) {
+  const opciones = charlas.filter(c => (c.a === a.id && c.b === b.id) || (c.a === b.id && c.b === a.id)); if (!opciones.length) return false;
+  const c = pick(opciones); charlaAct = { c, i: 0, t: 0, a, b };
+  for (const x of [a, b]) { x.espera = 3.5 * c.lineas.length + 1; x.charla = true; }
+  const dx = b.root.position.x - a.root.position.x, dz = b.root.position.z - a.root.position.z; a.dirN = Math.atan2(dx, dz); b.dirN = Math.atan2(-dx, -dz);
+  a.mirar = Math.atan2(dx, dz); b.mirar = Math.atan2(-dx, -dz); return true;
+}
+function actualizarDialogos(dt) {
+  const pt = tu.root.position;
+  // charla activa
+  if (charlaAct) {
+    charlaAct.t -= dt;
+    if (charlaAct.t <= 0) {
+      if (charlaAct.i >= charlaAct.c.lineas.length) { charlaAct.a.charla = charlaAct.b.charla = false; charlaAct.a.mirar = charlaAct.b.mirar = null; charlaAct = null; enfriaCharla = 45; }
+      else { const [quien, txt] = charlaAct.c.lineas[charlaAct.i++]; decir(act[quien], txt, 3.2); charlaAct.t = 3.4; }
+    }
+    return;
+  }
+  enfriaCharla -= dt;
+  if (enfriaCharla < 0) {
+    const gente = [claude, perplexity, notebooklm].filter(aqui);
+    for (let i = 0; i < gente.length; i++) for (let j = i + 1; j < gente.length; j++) {
+      const A = gente[i], B = gente[j]; if (A.piso !== B.piso) continue;
+      if (Math.hypot(A.root.position.x - B.root.position.x, A.root.position.z - B.root.position.z) < 2.8 && charlar(A, B)) return;
+    }
+  }
+  for (const a of hablables) {
+    if (!aqui(a) || a === tu) continue;
+    const d = Math.hypot(pt.x - a.root.position.x, pt.z - a.root.position.z);
+    if (d < 3.4) { if (!a.saludado) { a.saludado = true; decir(a, saludos[a.id](), 3); } } else if (d > 6) a.saludado = false;
+    a.proxM -= dt;
+    if (a.proxM < 0 && !(a.bur && a.bur.ttl > 0)) { a.proxM = 7 + Math.random() * 12; if (d < 9) decir(a, pick(murmullos[a.id]), 3.2); }
+  }
+}
 
 // ---- Entrada ----
 const teclas = {};
@@ -187,10 +242,11 @@ function bucle() {
     a.root.visible = aqui(a);
     if (a === tu) actualizarActor(a, t, dt, mueve, dirTu);
     else if (a === pulpo || a === botones) actualizarActor(a, t, dt, false, null);
-    else actualizarActor(a, t, dt, !!a.cam, a.dirN);
+    else actualizarActor(a, t, dt, !!a.cam, a.mirar != null ? a.mirar : a.dirN);
   }
   // hacer que los que están quietos y cerca del jugador lo miren
   for (const a of hablables) if (aqui(a) && !a.cam && a !== botones && a !== pulpo) { const d = Math.hypot(pt.x - a.root.position.x, pt.z - a.root.position.z); if (d < 3.2 && !a.ruta) { const dir = Math.atan2(pt.x - a.root.position.x, pt.z - a.root.position.z); let q = dir - a.root.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); a.root.rotation.y += q * Math.min(1, dt * 4); } }
+  actualizarDialogos(dt); actualizarBurbujas(dt);
   // cámara sigue al jugador
   const obj = new THREE.Vector3(pt.x, 1.3, pt.z); const delta = obj.clone().sub(controles.target).multiplyScalar(Math.min(1, dt * 2.5)); controles.target.add(delta); camara.position.add(delta); controles.update();
   renderer.render(escena, camara);
