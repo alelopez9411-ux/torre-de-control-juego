@@ -76,21 +76,26 @@ export function construirPiso2(escena) {
 
   // ---- Oficinas (esquina trasera derecha) ----
   function oficina(x0, x1, color, titulo, extra) {
-    const w = x1 - x0, cxo = (x0 + x1) / 2, zc = -5.4;
+    const w = x1 - x0, cxo = (x0 + x1) / 2, zc = -5.4, zf = zc + 2.0;
     caja(w, 0.06, 4.6, M({ color: 0xb9b4aa, roughness: 1 }), cxo, 0.04, zc, g, false);
-    const vi = new THREE.Mesh(new THREE.BoxGeometry(w, 2.8, 0.06), v); vi.position.set(cxo, 1.4, zc + 2.3 - 0.3); g.add(vi);
-    const vl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.8, 4.0), v); vl.position.set(x0, 1.4, zc - 0.3); g.add(vl);
+    // paredes de vidrio: frente con puerta al centro, laterales completos
+    const gap = 1.2, lado = (w - gap) / 2;
+    for (const s2 of [-1, 1]) { const vi = new THREE.Mesh(new THREE.BoxGeometry(lado, 2.8, 0.05), v); vi.position.set(cxo + s2 * (gap / 2 + lado / 2), 1.4, zf); g.add(vi); caja(0.06, 2.8, 0.06, M({ color: 0x2a2a2a }), cxo + s2 * gap / 2, 1.4, zf, g, false); }
+    caja(gap, 0.06, 0.06, M({ color: 0x2a2a2a }), cxo, 2.8, zf, g, false);
+    for (const xx of [x0, x1]) { const vl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.8, 4.0), v); vl.position.set(xx, 1.4, zc - 0.3); g.add(vl); caja(0.07, 2.8, 0.07, M({ color: 0x2a2a2a }), xx, 1.4, zf, g, false); }
     caja(w * 0.55, 0.1, 1.2, M({ map: T.listones([1, 1], true), roughness: .4 }), cxo, 0.85, zc - 0.7, g);
     caja(w * 0.55, 0.8, 0.08, M({ color: 0x3b2a1a }), cxo, 0.4, zc - 0.7, g, false);
     caja(1.0, 0.55, 0.05, M({ color: 0x14161c }), cxo, 1.3, zc - 1.0, g);
-    const sr = M({ color: 0x1f3a5a, roughness: .7 }); caja(0.8, 0.1, 0.8, sr, cxo, 0.55, zc + 0.3, g); caja(0.8, 0.8, 0.1, sr, cxo, 1.0, zc + 0.72, g);
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.6), new THREE.MeshBasicMaterial({ map: T.letrero(titulo, 700, 150, '#2b1c06', '#f6dc94', 'bold 50px Georgia') })); pl.position.set(cxo, 3.0, zc + 1.95); g.add(pl);
+    const sr = M({ color: 0x4a4f58, roughness: .7 }); caja(0.8, 0.1, 0.8, sr, cxo, 0.5, zc + 0.3, g); caja(0.8, 0.8, 0.1, sr, cxo, 0.95, zc + 0.72, g);
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.6), new THREE.MeshBasicMaterial({ map: T.letrero(titulo, 700, 150, '#2b1c06', '#f6dc94', 'bold 50px Georgia') })); pl.position.set(cxo, 3.0, zf); g.add(pl);
     const lo = new THREE.PointLight(0xffe0b0, 9, 7, 1.6); lo.position.set(cxo, 3.4, zc); g.add(lo);
     bloquear(cxo, zc - 0.7, w * 0.6, 1.4, .1);
+    bloquear(x0, zc - 0.3, 0.1, 4.0, .05); bloquear(x1, zc - 0.3, 0.1, 4.0, .05);
+    bloquear(cxo - gap / 2 - lado / 2, zf, lado, 0.1, .05); bloquear(cxo + gap / 2 + lado / 2, zf, lado, 0.1, .05);
     extra && extra(cxo, zc);
   }
-  oficina(1.2, 5.6, 0xc9a98f, 'Alejandra · Dirección', (x, z) => { planta(x - 1.5, z - 1.8, 1.1, g); caja(0.8, 0.3, 0.3, M({ color: 0xe0b44c }), x - 1.2, 0.95, z - 0.4, g, false); });
-  oficina(5.6, 10.0, 0x9fb8d0, 'Claude · Gerente General', (x, z) => { planta(x + 1.6, z - 1.8, 1.0, g); const c = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), M({ color: 0xff7a59, emissive: 0x501a0a })); c.position.set(x + 1.0, 1.0, z - 0.5); g.add(c); });
+  oficina(0.6, 4.6, 0xc9a98f, 'Alejandra · Dirección', (x, z) => { planta(x - 1.4, z - 1.8, 1.1, g); caja(0.8, 0.3, 0.3, M({ color: 0xe0b44c }), x - 1.0, 0.95, z - 0.4, g, false); caja(1.6, 1.6, 0.35, M({ map: T.listones([1, 1], true), roughness: .5 }), x + 0.5, 0.8, z - 2.05, g); bloquear(x + 0.5, z - 2.05, 1.6, .4, .05); });
+  oficina(6.0, 10.0, 0x9fb8d0, 'Claude · Gerente General', (x, z) => { planta(x + 1.5, z - 1.8, 1.0, g); const c = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), M({ color: 0xff7a59, emissive: 0x501a0a })); c.position.set(x + 0.9, 1.0, z - 0.5); g.add(c); });
 
   // ---- Cubículos (7), cada uno con su toque ----
   const cols = [0xd77a61, 0x6fae8f, 0xe3b04b, 0x8e7fc2, 0x5aa5c8, 0xd98aa6, 0x9bb55a];

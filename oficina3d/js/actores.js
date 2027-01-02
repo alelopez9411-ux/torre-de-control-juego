@@ -45,7 +45,8 @@ function humanoide(o) {
   }
   const cabeza = new THREE.Group(); cabeza.position.y = 0.85; torso.add(cabeza);
   const cr = o.cabezaR ?? 0.3; const craneo = sph(cr, piel, o.cabezaSx ?? 1, o.cabezaSy ?? 0.96, 1); cabeza.add(craneo); cabeza.position.y = 0.52 + cr * 0.75;
-  return { root, modelo, torso, cabeza, piernas, brazos, piel, ropa, cr, tipo: 'humano' };
+  const taza = new THREE.Group(); const tb = cyl(0.045, 0.04, 0.09, M(0xf4efe6)); const asa = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10), M(0xf4efe6)); asa.position.x = 0.05; taza.add(tb, asa); taza.position.set(0, -0.42, 0.08); taza.visible = false; brazos[1].add(taza);
+  return { root, modelo, torso, cabeza, piernas, brazos, piel, ropa, cr, tipo: 'humano', taza };
 }
 
 function marca(a, extra) { Object.assign(a, extra); return a; }
@@ -56,33 +57,39 @@ export function construir(id) {
   const a = fn(); a.id = id; a.fase0 = Math.random() * 6; a.fase = a.fase0; a.root.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; } }); return a;
 }
 
+function capPelo(cr, mat, theta, phi0, phiLen, k = 1.07) { const m = new THREE.Mesh(new THREE.SphereGeometry(cr * k, 28, 18, phi0, phiLen, 0, theta), mat); m.castShadow = true; return m; }
+function cara(cab, cr, o = {}) {
+  const z = Math.sqrt(cr * cr - 0.095 * 0.095) - 0.012;
+  ojos(cab, 0.0, z, 0.095, 0.056, M(o.iris ?? 0x3a2a22, { roughness: .2 }));
+  for (const s of [-1, 1]) { const ce = box(0.08, 0.014, 0.014, M(o.ceja ?? 0x4a3322)); ce.position.set(s * 0.095, 0.085, z - 0.01); ce.rotation.z = s * -0.12; cab.add(ce); }
+  const nar = sph(0.02, M(o.piel ?? 0xe8b896)); nar.position.set(0, -0.045, cr - 0.005); cab.add(nar);
+  sonrisa(cab, -0.1, Math.sqrt(cr * cr - 0.0064) - 0.005, 0.06, 0xa83a3a);
+  mejillas(cab, -0.065, Math.sqrt(cr * cr - 0.16 * 0.16 - 0.005) + 0.002, 0.16);
+}
 function tu() {
   const a = humanoide({ ropa: 0x1c1c22, vestido: true, pantalon: 0x26262c, zapato: 0x0e0e12, piel: 0xf6d3b3, manga: true });
-  const pelo = M(0xe6bd68, { roughness: .45 });
-  const cab = a.cabeza, cr = a.cr;
-  const p1 = sph(cr * 1.07, pelo, 1, 1, 1); p1.position.set(0, 0.03, -0.04); cab.add(p1);
-  const larga = cap(0.2, 0.34, pelo); larga.position.set(0, -0.2, -0.17); larga.scale.set(1.35, 1, .7); cab.add(larga);
-  for (const s of [-1, 1]) { const r = cap(0.07, 0.3, pelo); r.position.set(s * 0.26, -0.1, -0.02); cab.add(r); }
-  const flequi = sph(cr * 0.9, M(0xf6d3b3), 1, .96, .5); flequi.position.set(0, -0.02, 0.2); cab.add(flequi); // cara
+  const pelo = M(0xe6bd68, { roughness: .45 }), cab = a.cabeza, cr = a.cr;
+  const atras = capPelo(cr, pelo, 2.25, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9); cab.add(atras);
+  const flequi = capPelo(cr, pelo, 0.95, Math.PI / 2 - 1.0, 2.0, 1.08); flequi.position.y = 0.01; cab.add(flequi);
+  const larga = cap(0.2, 0.62, pelo); larga.position.set(0, -0.36, -0.2); larga.scale.set(1.45, 1, .75); cab.add(larga);
+  for (const s of [-1, 1]) { const r = cap(0.065, 0.5, pelo); r.position.set(s * 0.275, -0.28, 0.0); cab.add(r); const pta = sph(0.07, pelo); pta.position.set(s * 0.275, -0.55, 0.01); cab.add(pta); }
   const boina = sph(0.27, M(0x15151a), 1.15, .38, 1.1); boina.position.set(0.03, 0.27, -0.02); boina.rotation.z = -0.15; cab.add(boina);
   const pomp = sph(0.03, M(0x15151a)); pomp.position.set(0.03, 0.37, -0.02); cab.add(pomp);
-  ojos(cab, 0.0, 0.265, 0.095, 0.05, M(0x3a2a22)); mejillas(cab, -0.07, 0.26, 0.15); sonrisa(cab, -0.1, 0.285, 0.06);
+  cara(cab, cr, { iris: 0x4a3a2a, ceja: 0xb08a40, piel: 0xe8b896 });
   const tab = box(0.22, 0.3, 0.025, M(0xd9dde3, { metalness: .3 })); tab.position.set(0.02, -0.38, 0.12); tab.rotation.x = -0.3; a.brazos[1].add(tab);
   return a;
 }
 function claude() {
   const a = humanoide({ ropa: 0xff7a59, pantalon: 0x3a3040, zapato: 0x241c2c, piel: 0xf5d2b8 });
   const cab = a.cabeza, pelo = M(0x4a2f2a, { roughness: .5 });
-  const p1 = sph(a.cr * 1.06, pelo); p1.position.set(0, 0.04, -0.05); cab.add(p1);
-  const cara = sph(a.cr * 0.92, M(0xf5d2b8), 1, .98, .5); cara.position.set(0, -0.03, 0.18); cab.add(cara);
-  const flequillo = sph(0.18, pelo, 1.4, .5, .8); flequillo.position.set(0, 0.17, 0.12); cab.add(flequillo);
-  ojos(cab, -0.01, 0.255, 0.09, 0.04, M(0x3a2230));
-  for (const s of [-1, 1]) { const g = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 20), M(0x8a4be0, { metalness: .3 })); g.position.set(s * 0.1, -0.01, 0.27); cab.add(g); }
-  const puente = box(0.05, 0.012, 0.012, M(0x8a4be0)); puente.position.set(0, 0, 0.275); cab.add(puente);
-  sonrisa(cab, -0.1, 0.275, 0.055); mejillas(cab, -0.07, 0.25, 0.16);
-  const mono = new THREE.Group(); for (const s of [-1, 1]) { const c = cyl(0, 0.06, 0.1, M(0x8a4be0)); c.rotation.z = s * Math.PI / 2; c.position.x = s * 0.06; mono.add(c); } const nudo = sph(0.03, M(0x6a30c0)); mono.add(nudo); mono.position.set(0, 0.8, 0.14); a.torso.add(mono);
+  cab.add(capPelo(a.cr, pelo, 2.0, Math.PI / 2 + 0.8, Math.PI * 2 - 1.6));
+  const fl = capPelo(a.cr, pelo, 1.0, Math.PI / 2 - 1.2, 2.4, 1.08); cab.add(fl);
+  cara(cab, a.cr, { iris: 0x3a2230, ceja: 0x3a2420 });
+  for (const s of [-1, 1]) { const g = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.013, 8, 22), M(0x8a4be0, { metalness: .3 })); g.position.set(s * 0.1, 0.0, 0.29); cab.add(g); }
+  const puente = box(0.05, 0.012, 0.012, M(0x8a4be0)); puente.position.set(0, 0.005, 0.292); cab.add(puente);
+  const mono = new THREE.Group(); for (const s of [-1, 1]) { const c = cyl(0, 0.06, 0.1, M(0x8a4be0)); c.rotation.z = s * Math.PI / 2; c.position.x = s * 0.06; mono.add(c); } mono.add(sph(0.03, M(0x6a30c0))); mono.position.set(0, 0.8, 0.14); a.torso.add(mono);
   const pin = sph(0.035, M(0xfff1cf, { emissive: 0x442200 })); pin.position.set(-0.1, 0.55, 0.17); pin.scale.z = .4; a.torso.add(pin);
-  const tab = box(0.22, 0.3, 0.025, M(0xe6dcd0)); tab.position.set(0.02, -0.38, 0.12); tab.rotation.x = -0.3; a.brazos[1].add(tab);
+  const tab = box(0.22, 0.3, 0.025, M(0xe6dcd0)); tab.position.set(0.02, -0.38, 0.12); tab.rotation.x = -0.3; a.brazos[1].add(tab); a.tablet = tab;
   return a;
 }
 function perplexity() {
@@ -191,6 +198,15 @@ export function actualizarActor(a, t, dt, caminando, dir) {
   const k = a.sua = (a.sua ?? 0) + ((caminando ? 1 : 0) - (a.sua ?? 0)) * Math.min(1, dt * 8);
   const sw = Math.sin(a.fase);
   if (dir !== null && dir !== undefined) { let d = dir - a.root.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); a.root.rotation.y += d * Math.min(1, dt * 9); }
+  if ((a.tipo === 'humano') && (a.sentado || a.bebiendo)) {
+    const L = (o, k, v) => { o.rotation[k] += (v - o.rotation[k]) * Math.min(1, dt * 8); };
+    if (a.sentado) { L(a.piernas[0], 'x', -1.45); L(a.piernas[1], 'x', -1.45); a.modelo.position.y += (-0.04 - a.modelo.position.y) * Math.min(1, dt * 8); L(a.brazos[0], 'x', -0.95 + Math.sin(t * 9 + a.fase0) * 0.07); L(a.brazos[1], 'x', -0.95 + Math.cos(t * 8 + a.fase0) * 0.07); a.torso.rotation.x = 0.07; }
+    else { L(a.piernas[0], 'x', 0); L(a.piernas[1], 'x', 0); a.modelo.position.y += (0 - a.modelo.position.y) * Math.min(1, dt * 8); L(a.brazos[0], 'x', 0.05); const sorbo = Math.max(0, Math.sin(t * 0.9 + a.fase0)); L(a.brazos[1], 'x', -0.9 - sorbo * 1.0); a.torso.rotation.x = 0.02; }
+    if (a.taza) a.taza.visible = !!a.bebiendo; if (a.tablet) a.tablet.visible = false;
+    if (a.cabeza) a.cabeza.rotation.y = Math.sin(t * 0.6 + a.fase0) * 0.1;
+    return;
+  }
+  if (a.taza) a.taza.visible = false; if (a.tablet) a.tablet.visible = true;
   if (a.tipo === 'humano' || a.tipo === 'robot') {
     a.piernas[0].rotation.x = sw * 0.75 * k; a.piernas[1].rotation.x = -sw * 0.75 * k;
     a.brazos[0].rotation.x = -sw * 0.6 * k + Math.sin(t * 1.6) * 0.03 * (1 - k); a.brazos[1].rotation.x = sw * 0.6 * k * (a.sosteniendo ? 0.3 : 1);

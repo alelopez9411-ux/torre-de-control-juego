@@ -46,15 +46,18 @@ const pulpo = nuevo('pulpo', 1, -1, -5.5); pulpo.root.rotation.y = 0;
 const botones = nuevo('botones', 0, EX + 1.25, EZ); botones.root.rotation.y = -Math.PI / 2;
 const cabra = nuevo('cabra', 1, 4, 3); cabra.vel = 1.0;
 const gato = nuevo('notion', 3, -6.5, -0.5); gato.vel = 0.9;
-const claude = nuevo('claude', 2, 9.0, -5.2); const perplexity = nuevo('perplexity', 2, -6.4, 2.0); const notebooklm = nuevo('notebooklm', 2, -3.6, 2.0); notebooklm.vel = 0.8;
+const claude = nuevo('claude', 2, 8.0, -5.05); const perplexity = nuevo('perplexity', 2, -6.4, 1.42); const notebooklm = nuevo('notebooklm', 2, -3.6, 1.42); notebooklm.vel = 0.8;
 claude.sosteniendo = perplexity.sosteniendo = notebooklm.sosteniendo = gato.sosteniendo = true;
 const hablables = [pulpo, botones, cabra, gato, claude, perplexity, notebooklm];
 
 // Rutinas: pasos {x,z,t(espera en seg),piso?}. Un paso con "piso" significa tomar el ascensor.
 const E = (p) => ({ x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: p });
-claude.ruta = [{ x: 9.0, z: -5.2, t: 7 }, { x: 8.2, z: -1.6, t: 0 }, { x: 0, z: -1.6, t: 0 }, { x: -4.1, z: -1.6, t: 0 }, { x: -4.1, z: -3.2, t: 0 }, { x: -6.2, z: -3.9, t: 9 }, { x: -4.1, z: -3.2, t: 0 }, { x: -4.1, z: -1.6, t: 0 }, { x: 8.2, z: -1.6, t: 0 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 3 }, { x: 5, z: 0.5, t: 0 }, { x: -1, z: 0, t: 0 }, { x: -4.5, z: -4.2, t: 8 }, { x: -1, z: 0, t: 0 }, { x: 5, z: 0.5, t: 0 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 2 }, { x: 8.2, z: -1.6, t: 0 }];
-perplexity.ruta = [{ x: -6.4, z: 2.0, t: 10 }, { x: -6.4, z: 3.3, t: 0 }, { x: 3, z: 3.3, t: 0 }, { x: 3, z: -1.6, t: 0 }, { x: -8, z: -1.6, t: 0 }, { x: -9.8, z: -1.6, t: 6 }, { x: -6.4, z: -1.6, t: 0 }, { x: -6.4, z: 3.3, t: 0 }];
-notebooklm.ruta = [{ x: -3.6, z: 2.0, t: 12 }, { x: -3.6, z: 3.3, t: 0 }, { x: -9.5, z: 3.3, t: 8 }, { x: -3.6, z: 3.3, t: 0 }];
+const PI = Math.PI;
+claude.ruta = [{ x: 8.0, z: -5.05, t: 9, sentar: true, rot: PI }, { x: 8.0, z: -3.2 }, { x: 8.2, z: -1.6 }, { x: 0, z: -1.6 }, { x: -4.1, z: -1.6 }, { x: -4.1, z: -3.2 }, { x: -6.2, z: -3.9, t: 9, rot: PI / 2 }, { x: -4.1, z: -3.2 }, { x: -4.1, z: -1.6 }, { x: 8.2, z: -1.6 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 3 }, { x: 5, z: 0.5 }, { x: -1, z: 0 }, { x: -4.5, z: -5.0, t: 12, beber: true, rot: PI }, { x: -1, z: 0 }, { x: 5, z: 0.5 }, { x: SALIDA.x, z: SALIDA.z, t: 0.4, piso: 2 }, { x: 8.2, z: -1.6 }, { x: 8.0, z: -3.2 }];
+perplexity.ruta = [{ x: -6.4, z: 1.42, t: 12, sentar: true, rot: PI }, { x: -6.4, z: 2.4 }, { x: -6.4, z: 3.3 }, { x: 3, z: 3.3 }, { x: 3, z: -1.6 }, { x: -8, z: -1.6 }, { x: -9.8, z: -1.6, t: 6, rot: -PI / 2 }, { x: -6.4, z: -1.6 }, { x: -6.4, z: 3.3 }, { x: -6.4, z: 2.4 }];
+notebooklm.ruta = [{ x: -3.6, z: 1.42, t: 14, sentar: true, rot: PI }, { x: -3.6, z: 2.4 }, { x: -3.6, z: 3.3 }, { x: -9.5, z: 3.3, t: 8, rot: -PI / 2 }, { x: -3.6, z: 3.3 }, { x: -3.6, z: 2.4 }];
+for (const a of [claude, perplexity, notebooklm]) { a.sentado = true; a.mirar = PI; a.espera = 4 + Math.random() * 4; a.paso = 1; }
+
 // ---- Globos de diálogo ----
 const capaB = document.createElement('div'); capaB.id = 'burbujas'; document.body.appendChild(capaB);
 const altoB = { pulpo: 2.35, botones: 2.0, cabra: 1.3, notion: 1.95, claude: 2.1, perplexity: 2.1, notebooklm: 2.0 };
@@ -176,9 +179,12 @@ function caminarA(a, x, z, dt, vel) {
 }
 function actualizarRuta(a, dt) {
   if (a.espera > 0) { a.espera -= dt; return { cam: false, dir: null }; }
+  if (!a.charla && (a.sentado || a.bebiendo || a.mirar != null)) { a.sentado = false; a.bebiendo = false; a.mirar = null; }
   const s = a.ruta[a.paso]; const r = caminarA(a, s.x, s.z, dt, a.vel);
   if (r.llego) {
     if (s.piso) { a.piso = s.piso; a.root.position.set(SALIDA.x, 0, SALIDA.z); }
+    a.root.position.x = s.x; a.root.position.z = s.z;
+    if (s.rot !== undefined) a.mirar = s.rot; if (s.sentar) a.sentado = true; if (s.beber) a.bebiendo = true;
     a.espera = s.t || 0; a.paso = (a.paso + 1) % a.ruta.length; return { cam: false, dir: null };
   }
   return { cam: true, dir: r.dir };
@@ -223,7 +229,7 @@ function bucle() {
   // la cabra viaja de piso a veces
   relojCabra -= dt; if (relojCabra < 0) { relojCabra = 45 + Math.random() * 40; const n = [1, 2, 3].filter(x => x !== cabra.piso)[Math.floor(Math.random() * 2)]; enviarCabra(n); }
   // separar actores cercanos (que no se atraviesen)
-  for (const a of lista) { if (!aqui(a) || a === pulpo || a === botones) continue; for (const b of lista) { if (b === a || !aqui(b) || b === pulpo || b === botones || (a.piso !== b.piso && a.piso !== 0 && b.piso !== 0)) continue; const dx = a.root.position.x - b.root.position.x, dz = a.root.position.z - b.root.position.z, d = Math.hypot(dx, dz); const lim = (a === cabra || b === cabra || a === gato || b === gato) ? 0.5 : 0.65; if (d < lim && d > 0.001) { const f = (lim - d) * 0.5; if (a !== claude && a !== perplexity && a !== notebooklm || true) { a.root.position.x += dx / d * f * Math.min(1, dt * 6); a.root.position.z += dz / d * f * Math.min(1, dt * 6); } } } }
+  for (const a of lista) { if (!aqui(a) || a === pulpo || a === botones || a.sentado || a.bebiendo) continue; for (const b of lista) { if (b === a || b.sentado || b.bebiendo || !aqui(b) || b === pulpo || b === botones || (a.piso !== b.piso && a.piso !== 0 && b.piso !== 0)) continue; const dx = a.root.position.x - b.root.position.x, dz = a.root.position.z - b.root.position.z, d = Math.hypot(dx, dz); const lim = (a === cabra || b === cabra || a === gato || b === gato) ? 0.5 : 0.65; if (d < lim && d > 0.001) { const f = (lim - d) * 0.5; if (a !== claude && a !== perplexity && a !== notebooklm || true) { a.root.position.x += dx / d * f * Math.min(1, dt * 6); a.root.position.z += dz / d * f * Math.min(1, dt * 6); } } } }
   // ascensor
   const pa = { x: EX - 2.2, z: EZ }; const dA = Math.hypot(pt.x - pa.x, pt.z - pa.z); cercaAscensor = dA < 3.4;
   if (!enViaje) asc.est.destino = dA < 6 ? 1 : 0;
@@ -247,6 +253,7 @@ function bucle() {
   // hacer que los que están quietos y cerca del jugador lo miren
   for (const a of hablables) if (aqui(a) && !a.cam && a !== botones && a !== pulpo) { const d = Math.hypot(pt.x - a.root.position.x, pt.z - a.root.position.z); if (d < 3.2 && !a.ruta) { const dir = Math.atan2(pt.x - a.root.position.x, pt.z - a.root.position.z); let q = dir - a.root.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); a.root.rotation.y += q * Math.min(1, dt * 4); } }
   actualizarDialogos(dt); actualizarBurbujas(dt);
+  if (piso === 3) { p3.disco.rotation.y += dt * 3.5; p3.bolaDisco.rotation.y += dt * 0.8; p3.luzDisco.color.setHSL((t * 0.25) % 1, 1, 0.55); const ah = new Date(); p3.reloj.manoM.rotation.z = -(ah.getMinutes() / 60) * Math.PI * 2; p3.reloj.manoH.rotation.z = -((ah.getHours() % 12) / 12 + ah.getMinutes() / 720) * Math.PI * 2; }
   // cámara sigue al jugador
   const obj = new THREE.Vector3(pt.x, 1.3, pt.z); const delta = obj.clone().sub(controles.target).multiplyScalar(Math.min(1, dt * 2.5)); controles.target.add(delta); camara.position.add(delta); controles.update();
   renderer.render(escena, camara);

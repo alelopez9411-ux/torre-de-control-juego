@@ -40,14 +40,19 @@ export function construirPiso3(escena) {
   const out = { arcades: [] };
 
   // Suelo: madera oscura en café, gris cálido en juegos
-  const pisoC = new THREE.Mesh(new THREE.PlaneGeometry(11.5, D), M({ map: T.listones([5, 6], true), roughness: .55 })); pisoC.rotation.x = -Math.PI / 2; pisoC.position.set(-5.25, 0, 0); pisoC.receiveShadow = true; g.add(pisoC);
-  const pisoJ = new THREE.Mesh(new THREE.PlaneGeometry(10.5, D), M({ color: 0xd6d3cd, roughness: .8 })); pisoJ.rotation.x = -Math.PI / 2; pisoJ.position.set(5.75, 0, 0); pisoJ.receiveShadow = true; g.add(pisoJ);
+  const tileTex = lienzoTex(128, 128, (x, w, h) => { x.fillStyle = '#efe6d0'; x.fillRect(0, 0, w, h); x.fillStyle = '#5f6b3f'; x.fillRect(0, 0, w / 2, h / 2); x.fillRect(w / 2, h / 2, w / 2, h / 2); x.strokeStyle = 'rgba(60,40,20,.25)'; x.lineWidth = 2; x.strokeRect(0, 0, w, h); });
+  tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(11.5 / 0.9, D / 0.9); tileTex.anisotropy = 8;
+  const pisoC = new THREE.Mesh(new THREE.PlaneGeometry(11.5, D), M({ map: tileTex, roughness: .35 })); pisoC.rotation.x = -Math.PI / 2; pisoC.position.set(-5.25, 0, 0); pisoC.receiveShadow = true; g.add(pisoC);
+  const alfTex = lienzoTex(256, 256, (x, w, h) => { x.fillStyle = '#12102a'; x.fillRect(0, 0, w, h); const cs = ['#ff3ea5', '#2ee6ff', '#ffe14a', '#7a5cff']; for (let i = 0; i < 26; i++) { x.strokeStyle = cs[i % 4]; x.lineWidth = 3; x.beginPath(); const a = (i * 53) % w, b = (i * 97) % h; if (i % 3 == 0) { x.moveTo(a, b); x.lineTo(a + 40, b + 25); x.lineTo(a + 70, b - 10); } else if (i % 3 == 1) { x.rect(a, b, 30, 30); } else { x.arc(a, b, 16, 0, 7); } x.stroke(); } });
+  alfTex.wrapS = alfTex.wrapT = THREE.RepeatWrapping; alfTex.repeat.set(10.5 / 2.4, D / 2.4);
+  const pisoJ = new THREE.Mesh(new THREE.PlaneGeometry(10.5, D), M({ map: alfTex, roughness: .9 })); pisoJ.rotation.x = -Math.PI / 2; pisoJ.position.set(5.75, 0, 0); pisoJ.receiveShadow = true; g.add(pisoJ);
 
   // Paredes
   const fondoC = new THREE.Mesh(new THREE.PlaneGeometry(11.5, SALA.alto), M({ color: 0x59683f, roughness: .9 })); fondoC.position.set(-5.25, SALA.alto / 2, SALA.z0); fondoC.receiveShadow = true; g.add(fondoC);
   const boiserie = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 1.3), M({ map: T.listones([6, 1], true), roughness: .6 })); boiserie.position.set(-5.25, 0.65, SALA.z0 + 0.02); g.add(boiserie);
   caja(11.5, 0.08, 0.06, M({ color: 0xd9a940, metalness: .7, roughness: .35 }), -5.25, 1.32, SALA.z0 + 0.05, g, false);
-  const fondoJ = new THREE.Mesh(new THREE.PlaneGeometry(10.5, SALA.alto), M({ color: 0x2c3040, roughness: .9 })); fondoJ.position.set(5.75, SALA.alto / 2, SALA.z0); g.add(fondoJ);
+  const muralTex = lienzoTex(1024, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0d0a26'); g.addColorStop(0.55, '#5b1a7a'); g.addColorStop(1, '#ff5d8f'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd34a'; x.beginPath(); x.arc(w / 2, h * 0.52, 110, Math.PI, 0); x.fill(); x.fillStyle = '#12082e'; x.fillRect(0, h * 0.62, w, h); x.strokeStyle = '#2ee6ff'; x.lineWidth = 2; for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(w / 2 + (i - 8) * 8, h * 0.62); x.lineTo(w / 2 + (i - 8) * 120, h); x.stroke(); } for (let k = 1; k < 7; k++) { x.beginPath(); const y = h * 0.62 + Math.pow(k / 7, 2) * h * 0.38; x.moveTo(0, y); x.lineTo(w, y); x.stroke(); } });
+  const fondoJ = new THREE.Mesh(new THREE.PlaneGeometry(10.5, SALA.alto), new THREE.MeshBasicMaterial({ map: muralTex })); fondoJ.position.set(5.75, SALA.alto / 2, SALA.z0); g.add(fondoJ);
   // pared izquierda: ventanal con puerta a la terraza (hueco z 1..5)
   const parIz = (z0, z1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(z1 - z0, SALA.alto), parMat); m.rotation.y = Math.PI / 2; m.position.set(SALA.x0, SALA.alto / 2, (z0 + z1) / 2); g.add(m); };
   parIz(SALA.z0, 0.8); parIz(5.2, SALA.z1);
@@ -94,7 +99,7 @@ export function construirPiso3(escena) {
   const alfI = new THREE.Mesh(new THREE.PlaneGeometry(5.1, 3.8), M({ color: 0xe6d6b8, roughness: 1 })); alfI.rotation.x = -Math.PI / 2; alfI.position.set(-7, 0.02, -1); g.add(alfI);
 
   // ===== ZONA DE JUEGOS =====
-  const neon = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.9), new THREE.MeshBasicMaterial({ map: T.letrero('ZONA DE JUEGOS', 1024, 210, '#101428', '#7fe0ff', 'bold 90px Georgia') })); neon.position.set(6, 4.0, SALA.z0 + 0.05); g.add(neon);
+  const neon = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 0.9), new THREE.MeshBasicMaterial({ map: T.letrero('ZONA DE JUEGOS', 1024, 210, '#101428', '#7fe0ff', 'bold 90px Georgia') })); neon.position.set(6, 3.7, SALA.z0 + 0.06); g.add(neon);
   const lnn = new THREE.PointLight(0x7fe0ff, 5, 7, 1.6); lnn.position.set(6, 3.6, SALA.z0 + 1); g.add(lnn);
   cabina(g, 2.0, -7.0, 0, 'GALAGA', 'galaga', '#ffd34a'); out.arcades.push({ x: 2.0, z: -6.2, tipo: 'galaga' });
   cabina(g, 3.2, -7.0, 0, 'SNAKE', 'culebrita', '#6fe08a'); out.arcades.push({ x: 3.2, z: -6.2, tipo: 'culebrita' });
@@ -121,6 +126,56 @@ export function construirPiso3(escena) {
   planta(-3.8, 7, 1.0, g); planta(4.2, 7, 1.0, g); planta(9.8, 7, 1.2, g); planta(9.8, -7.4, 1.2, g);
   // Luces de techo
   for (const [x, z] of [[2, 2], [7, -3], [-6, 4]]) { const l = new THREE.PointLight(0xfff0d8, 10, 10, 1.6); l.position.set(x, 4.3, z); g.add(l); }
+
+
+  // ===== EXTRAS VINTAGE (café) =====
+  const latón = M({ color: 0xc99a3e, metalness: .85, roughness: .3 });
+  const rielB = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 6.6, 10), latón); rielB.rotation.z = Math.PI / 2; rielB.position.set(bx, 0.3, bz + 0.5); g.add(rielB);
+  // toldo a rayas sobre la barra
+  const rayas = lienzoTex(256, 64, (x, w, h) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#f3ead6' : '#a33b2c'; x.fillRect(i * 16, 0, 16, h); } });
+  const toldo = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.05, 1.3), new THREE.MeshStandardMaterial({ map: rayas })); toldo.position.set(bx, 2.0, bz + 0.1); toldo.rotation.x = 0.22; g.add(toldo);
+  const fal = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 0.25), new THREE.MeshBasicMaterial({ map: rayas })); fal.position.set(bx, 1.82, bz + 0.72); g.add(fal);
+  // caja registradora antigua
+  caja(0.5, 0.3, 0.4, latón, bx + 2.0, 1.3, bz, g); caja(0.4, 0.22, 0.25, M({ color: 0x3b2a1a }), bx + 2.0, 1.52, bz - 0.05, g); 
+  // radio y tocadiscos
+  caja(0.5, 0.28, 0.22, M({ color: 0x8a5a2a }), bx - 2.6, 1.29, bz, g); const alt = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), new THREE.MeshBasicMaterial({ color: 0xd8c08a })); alt.position.set(bx - 2.72, 1.29, bz + 0.12); g.add(alt);
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 24), M({ color: 0x111111 })); disco.position.set(bx - 3.2, 1.2, bz); g.add(disco); out.disco = disco;
+  const etq = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 16), M({ color: 0xb4452f })); etq.position.set(bx - 3.2, 1.22, bz); disco.add(etq); etq.position.set(0, 0.01, 0);
+  caja(0.55, 0.08, 0.5, M({ color: 0x5a3a1a }), bx - 3.2, 1.14, bz, g, false);
+  // reloj de pared con la hora real
+  const rel = new THREE.Group(); rel.position.set(bx + 2.9, 3.2, SALA.z0 + 0.08); g.add(rel);
+  const cara = new THREE.Mesh(new THREE.CircleGeometry(0.4, 32), new THREE.MeshBasicMaterial({ color: 0xf6efe0 })); rel.add(cara);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 8, 32), latón); rel.add(aro);
+  const manoH = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.22, 0.01), M({ color: 0x222 })); manoH.geometry.translate(0, 0.11, 0); manoH.position.z = 0.02; rel.add(manoH);
+  const manoM = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.32, 0.01), M({ color: 0x222 })); manoM.geometry.translate(0, 0.16, 0); manoM.position.z = 0.03; rel.add(manoM); out.reloj = { manoH, manoM };
+  // fotos antiguas enmarcadas (sepia)
+  for (const [fx, fy] of [[-9.6, 3.2], [-8.5, 3.0], [-0.9, 3.0]]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.9), new THREE.MeshBasicMaterial({ map: lienzoTex(140, 180, (x, w, h) => { const gr = x.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#c9a878'); gr.addColorStop(1, '#8a6a42'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(60,40,20,.55)'; x.beginPath(); x.arc(w / 2, h * 0.4, 26, 0, 7); x.fill(); x.fillRect(w / 2 - 34, h * 0.55, 68, h * 0.4); }) })); f.position.set(fx, fy, SALA.z0 + 0.07); g.add(f); caja(0.8, 1.0, 0.04, latón, fx, fy, SALA.z0 + 0.04, g, false); }
+
+  // ===== EXTRAS 80s/90s (zona de juegos) =====
+  const tubo = (x, y, z, w, h, d, col) => { const t = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: col })); t.position.set(x, y, z); g.add(t); const l = new THREE.PointLight(col, 4, 6, 1.7); l.position.set(x, y, z + (d < 0.2 ? 0.5 : 0)); g.add(l); };
+  tubo(6.0, 2.3, SALA.z0 + 0.08, 8, 0.07, 0.07, 0xff3ea5); tubo(6.0, 0.4, SALA.z0 + 0.08, 8, 0.07, 0.07, 0x2ee6ff);
+  tubo(SALA.x1 - 0.08, 3.6, -5.5, 0.07, 0.07, 4, 0x7a5cff);
+  // pósters pixel
+  function poster(x, y, z, ry, dib, colFondo) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.3), new THREE.MeshBasicMaterial({ map: lienzoTex(100, 130, (c, w, h) => { c.fillStyle = colFondo; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; const px = 10; dib.forEach((fila, j) => [...fila].forEach((ch, i) => { if (ch === '#') c.fillRect(10 + i * px, 20 + j * px, px, px); })); c.font = 'bold 12px monospace'; c.fillStyle = '#ffe14a'; c.fillText('INSERT COIN', 10, h - 10); }) })); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); }
+  poster(0.9, 2.6, SALA.z0 + 0.07, 0, ['.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'], '#3a1a6a');
+  poster(SALA.x1 - 0.07, 2.7, -6.2, -Math.PI / 2, ['...###...', '..#####..', '.#######.', '.#.###.#.', '.#######.', '..#.#.#..', '.#.....#.'], '#0e4a5a');
+  // CRT + consola
+  const crt = new THREE.Group(); crt.position.set(9.3, 0, -1.6); crt.rotation.y = -Math.PI / 2 + 0.15; g.add(crt);
+  caja(0.9, 0.5, 0.7, M({ color: 0x3a3a3a }), 0, 0.25, 0, crt); caja(0.8, 0.7, 0.7, M({ color: 0xc9c2b0, roughness: .6 }), 0, 0.85, 0, crt);
+  const pantCRT = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.46), new THREE.MeshBasicMaterial({ map: lienzoTex(128, 100, (c, w, h) => { c.fillStyle = '#0b1a0b'; c.fillRect(0, 0, w, h); c.fillStyle = '#5cff7a'; c.font = 'bold 18px monospace'; c.fillText('PRESS START', 10, 50); }) })); pantCRT.position.set(-0.05, 0.88, 0.36); crt.add(pantCRT);
+  bloquear(9.3, -1.6, 0.9, 1.0, .05);
+  // máquina de pinball genérica
+  const pin = new THREE.Group(); pin.position.set(9.6, 0, -6.0); pin.rotation.y = -Math.PI / 2; g.add(pin);
+  caja(0.8, 0.9, 1.5, M({ color: 0x7a1d5a }), 0, 0.45, 0, pin); const tab = caja(0.8, 0.06, 1.3, M({ color: 0x1a2a6a }), 0, 1.0, 0.0, pin); tab.rotation.x = -0.25;
+  caja(0.8, 0.8, 0.12, M({ color: 0x1a1030 }), 0, 1.45, -0.7, pin); const bp = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshBasicMaterial({ color: 0xffe14a })); bp.position.set(0, 1.5, -0.63); pin.add(bp);
+  bloquear(9.6, -6.0, 1.0, 1.6, .05);
+  // jukebox genérico
+  const jb = new THREE.Group(); jb.position.set(10.2, 0, -3.1); jb.rotation.y = -Math.PI / 2; g.add(jb); caja(0.9, 1.5, 0.55, M({ color: 0xb02a4a, roughness: .4 }), 0, 0.75, 0, jb); const arco = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.56, 20, 1, false, 0, Math.PI), M({ color: 0xffd34a, emissive: 0x663300 })); arco.rotation.x = Math.PI / 2; arco.rotation.z = Math.PI / 2; arco.position.y = 1.5; jb.add(arco); bloquear(10.2, -3.1, 0.7, 1.0, .05);
+  // puffs de colores retro
+  for (const [px, pz, c] of [[5.6, -2.4, 0xff3ea5], [6.9, -1.7, 0x2ee6ff], [4.6, -1.5, 0xffe14a]]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), M({ color: c, roughness: .8 })); b.scale.y = .7; b.position.set(px, 0.3, pz); b.castShadow = true; g.add(b); bloquear(px, pz, 0.9, 0.9, 0); }
+  // bola disco
+  const bd = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 1, roughness: .12, flatShading: true })); bd.position.set(7, 4.2, -2.5); g.add(bd); out.bolaDisco = bd;
+  const bdl = new THREE.PointLight(0xff3ea5, 6, 8, 1.5); bdl.position.set(7, 3.9, -2.5); g.add(bdl); out.luzDisco = bdl;
 
   // ===== TERRAZA =====
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 8.4), M({ map: T.maderaClara([2, 4]), roughness: .7 })); deck.rotation.x = -Math.PI / 2; deck.position.set(SALA.x0 - 2.2, 0.0, 3); deck.receiveShadow = true; g.add(deck);
